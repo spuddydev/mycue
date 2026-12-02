@@ -43,6 +43,8 @@ All notable changes to this project are documented here. The format follows
 
 - The issues count no longer greys out when a source its checks read goes stale; it reports
   staleness itself. `StatWidget(track=False)` does the same for other summary cards.
+- The star tap mark is drawn antialiased and symmetric. Pillow's polygon fill rounded it
+  lopsided at a few pixels, missing an arm at the default size.
 - Every stock tap mark fills the same `tap_size` box as the dot. The star, diamond and
   finger were drawn larger, the finger nearly twice as tall.
 - The tap mark's dot and ring are `tap_size` pixels across; the default dot was a pixel

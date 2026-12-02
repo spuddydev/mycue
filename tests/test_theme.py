@@ -153,3 +153,15 @@ def test_a_card_whose_tap_when_is_false_has_no_mark():
     t = Theme()
     tab = Tab("t", [StatWidget(lambda: r.Tile("A", "1"), tap=lambda: None, tap_when=lambda: False)])
     assert mark_pixel(t, tab) == t.panel
+
+
+@pytest.mark.parametrize("size", [5, 7, 9, 11])
+def test_the_star_is_symmetric(size):
+    from PIL import Image, ImageDraw
+
+    im = Image.new("L", (41, 41))
+    r.mark_shape(ImageDraw.Draw(im), "star", 20, 20, size, 255)
+    for y in range(41):
+        row = [im.getpixel((x, y)) for x in range(41)]
+        assert row == row[::-1], y
+    assert im.getpixel((20, 20)) == 255
