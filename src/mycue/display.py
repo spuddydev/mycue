@@ -188,6 +188,26 @@ class Display:
         self.sources.append(p)
         return p
 
+    def every(
+        self, seconds: float, *, retry: float | None = None, name: str | None = None
+    ) -> Callable[[Callable[[], Any]], Poller]:
+        """A decorator making a function a source, fetched on its own thread every `seconds`.
+        Calling it then returns the latest value at once, None before the first.
+
+            @ui.every(30)
+            def disk():
+                return shutil.disk_usage("/")
+
+            ui.stat("FREE", lambda: disk().free / 1e9, fmt="{:.0f}", unit=" GB")
+
+        retry: seconds between tries while it is failing. name: for logs; the function's name
+        when None."""
+
+        def wrap(fetch: Callable[[], Any]) -> Poller:
+            return self.source(name or fetch.__name__, fetch, every=seconds, retry=retry)
+
+        return wrap
+
     # -- tabs ------------------------------------------------------------------------------
 
     @contextmanager

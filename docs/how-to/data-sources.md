@@ -10,9 +10,18 @@ A card's value can be:
 - a source's value, for anything slow (network, disk, subprocesses):
 
 ```python
-nas = ui.source("nas", fetch_nas, every=10, retry=60)
-ui.stat("CPU", lambda: nas.value["cpu"])
+@ui.every(10, retry=60)
+def nas():
+    return fetch_nas()
+
+
+ui.stat("CPU", lambda: nas()["cpu"])
 ```
+
+`@ui.every` turns the function into a source: calling `nas()` returns the latest result at
+once (None before the first), and the screen redraws as soon as a new one arrives. The same
+without a decorator is `nas = ui.source("nas", fetch_nas, every=10, retry=60)`, read as
+`nas.value` or `nas()`.
 
 A source runs `fetch` on its own thread every `every` seconds. While it is failing it waits
 `retry` seconds between tries instead. It keeps the last good `.value`, the time it got it

@@ -148,3 +148,24 @@ def test_clocked_stat_reads_the_frame_time():
     ]
     plain = StatWidget(lambda: mc.render.Tile("A", "1"))
     assert not plain.clocked and card.clocked and card.tappable
+
+
+def test_every_makes_a_function_a_source():
+    import mycue as mc
+    from mycue.poll import Poller
+
+    ui = mc.Display()
+
+    @ui.every(30, retry=90)
+    def disk():
+        return {"used": 0.5}
+
+    assert isinstance(disk, Poller) and ui.sources == [disk]
+    assert (disk.name, disk.interval, disk.retry) == ("disk", 30, 90)
+    assert disk() is None
+    with ui.tab("disk", source=disk):
+        card = ui.stat("USED", lambda: disk()["used"], fmt="{:.0%}")
+    assert card.read().value == "--"  # no value yet
+    disk.poll_once()
+    assert disk() == {"used": 0.5} and card.read().value == "50%"
+    assert ui.every(5, name="nas")(lambda: 1).name == "nas"

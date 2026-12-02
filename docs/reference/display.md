@@ -16,6 +16,11 @@ is a plain framework object, so you can always drop down a level.
 
 Attributes: `app` (the App), `theme` (settable), `sources`, `issue_list` (the Issues).
 
+## `@every(seconds, *, retry=None, name=None)`
+
+A decorator: the function becomes a source (a Poller) fetched every `seconds`, and calling it
+returns the latest value, None before the first. `name` defaults to the function's.
+
 ## `source(name, fetch, every=10.0, retry=None) -> Poller`
 
 `fetch()` runs on its own thread every `every` seconds. While it is failing, it waits `retry`
