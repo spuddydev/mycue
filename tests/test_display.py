@@ -117,3 +117,34 @@ def test_preview_renders_every_tab(tmp_path):
     img = ui.preview(out, scale=1)
     assert out.exists() and img.size == (640, 3 * 52) and src.value == 7
     assert ui.app.index == 0
+
+
+def test_clocked_stat_reads_the_frame_time():
+    import mycue as mc
+    from mycue.widgets import StatWidget
+
+    t = [1000.0]
+    ui = mc.Display(clock=lambda: t[0])
+    start = 1000.0 + 25 * 60
+    with ui.tab("cal"):
+        card = ui.stat(
+            "NEXT",
+            lambda now: "now" if now >= start else f"in {(start - now) / 60:.0f}m",
+            tone=lambda now: "warn" if 0 < start - now <= 900 else None,
+            clocked=True,
+            tap=ui.log("l", lambda: []),
+        )
+    seen = []
+    card.read = (lambda f: lambda now: seen.append(f(now)) or seen[-1])(card.read)
+    ui.frame()
+    t[0] = start - 600
+    ui.frame()
+    t[0] = start
+    ui.frame()
+    assert [(x.value, x.tone) for x in seen] == [
+        ("in 25m", "text"),
+        ("in 10m", "warn"),
+        ("now", "text"),
+    ]
+    plain = StatWidget(lambda: mc.render.Tile("A", "1"))
+    assert not plain.clocked and card.clocked and card.tappable

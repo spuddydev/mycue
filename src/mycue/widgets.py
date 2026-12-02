@@ -48,15 +48,19 @@ class Widget:
 
 
 class StatWidget(Widget):
+    """A stat card from read(), which returns a Tile. With clocked=True read takes the frame's
+    time, read(now), so a card can count down or flip state between polls."""
+
     def __init__(
         self,
-        read: Callable[[], r.Tile],
+        read: Callable[[], r.Tile] | Callable[[float], r.Tile],
         source: Poller | None = None,
         visible: Callable[[], bool] | None = None,
         tap: Callable[[], Page] | None = None,
         size: float | int = 1.0,
+        clocked: bool = False,
     ) -> None:
-        self.read, self.source, self.size = read, source, size
+        self.read, self.source, self.size, self.clocked = read, source, size, clocked
         self._visible, self._tap = visible, tap
 
     def visible(self) -> bool:
@@ -64,7 +68,8 @@ class StatWidget(Widget):
 
     def draw(self, d, left, right, now):
         stale = self.source.stale() if self.source is not None else False
-        r.tile(d, left, right, self.read(), dim=stale, tappable=self.tappable)
+        tile = self.read(now) if self.clocked else self.read()
+        r.tile(d, left, right, tile, dim=stale, tappable=self.tappable)
 
     @property
     def tappable(self) -> bool:

@@ -18,6 +18,9 @@ All notable changes to this project are documented here. The format follows
 - `Display.run(exit=True)` and `mycue.run.exit_now()` leave the process at once when the
   Nexus goes away, without waiting on source threads.
 
+- `clocked=True` on `Display.stat` and `StatWidget` passes the frame's time to the value,
+  tone and meter functions, so a card can count down between polls.
+
 ### Changed
 
 - Taps on a tab with tappable cards go only to those cards; a tap on a plain card or the
