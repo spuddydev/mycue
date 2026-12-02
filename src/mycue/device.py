@@ -1,4 +1,8 @@
-"""The Nexus HID protocol, ported from the C# NexusTool (NexusTool/Nexus.cs).
+"""The Nexus HID protocol.
+
+Ported from NexusTool by willneedit, https://github.com/willneedit/NexusTool (MIT,
+Copyright (c) 2025 willneedit; see licenses/NexusTool-MIT.txt and NOTICE.md), file
+NexusTool/Nexus.cs at commit 8f8c18e.
 
 The pure parts (frame packets, touch reports, gestures) are split out from the
 device class so they can be tested without hardware.
