@@ -62,14 +62,14 @@ class Tab(Page):
             self._boxes = []
             return
         shown = [w for w in self.widgets if w.visible()]
-        boxes = r.slots(r.TITLE_W, r.WIDTH - r.MARGIN, [w.size for w in shown])
+        boxes = r.slots(r.content_left(), r.content_right(), [w.size for w in shown])
         self._boxes = list(zip(shown, boxes, strict=True))
         for w, (left, right) in self._boxes:
             w.draw(d, left, right, now)
 
     def tap(self, x: int, now: float = 0.0) -> Page | None:
         for w, (left, right) in self._boxes:
-            if left <= x <= right + r.GAP:
+            if left <= x <= right + r.theme().gap:
                 opened = w.tap(x, now)
                 if opened is not None:
                     return opened

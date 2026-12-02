@@ -77,17 +77,18 @@ class ScrollLog(Popup):
             msg, tone = (problem, "warn") if problem else (self.empty, self.empty_tone)
             r.message(d, msg, tone)
             return
-        x0, x1 = r.TITLE_W, r.WIDTH - r.MARGIN
+        t = r.theme()
+        x0, x1 = r.content_left(), r.content_right()
         r.card(d, x0, x1)
-        text_f = r.font(11, style="Medium")
-        fig_f = r.font(11, mono=True, style="Medium")
+        text_f = r.font(t.row_size, style=t.text_style)
+        fig_f = r.font(t.row_size, mono=True, style=t.text_style)
         for i in range(min(ROWS, n)):
             row = rows[(off + i) % n]
-            y = r.TOP + 1 + i * 14
+            y = t.top + 1 + i * 14
             r.pill(d, x0 + 6, y + 1, row.tag.upper(), row.tone, w=TAG_W - 6)
             rw = d.textlength(row.right, font=fig_f) if row.right else 0
             if row.right:
-                d.text((x1 - 8 - rw, y), row.right, font=fig_f, fill=r.TEXT)
+                d.text((x1 - 8 - rw, y), row.right, font=fig_f, fill=t.text)
             text = row.text
             tx = x0 + 6 + TAG_W + 2
             room = x1 - 8 - rw - tx - (10 if row.right else 0)
@@ -95,4 +96,4 @@ class ScrollLog(Popup):
                 text = text[:-2] + "…"
                 if text == "…":
                     break
-            d.text((tx, y), text, font=text_f, fill=r.DIM if row.right else r.TEXT)
+            d.text((tx, y), text, font=text_f, fill=t.dim if row.right else t.text)
