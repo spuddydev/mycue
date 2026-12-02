@@ -180,7 +180,7 @@ def status_dot(d: ImageDraw.ImageDraw, x: int, y: int, name: str) -> None:
 
 
 def mark_shape(d: ImageDraw.ImageDraw, kind: str, x: int, y: int, size: int, fill: Colour) -> None:
-    """One of the stock tap marks, about size pixels across, centred on x, y."""
+    """One of the stock tap marks, filling a size by size box centred on x, y, as the dot does."""
     h = size / 2
     e = (size - 1) / 2  # Pillow's bounds are inclusive: this makes a circle size px across
     if kind == "dot":
@@ -190,27 +190,28 @@ def mark_shape(d: ImageDraw.ImageDraw, kind: str, x: int, y: int, size: int, fil
     elif kind == "square":
         d.rectangle([x - h + 0.5, y - h + 0.5, x + h - 0.5, y + h - 0.5], fill=fill)
     elif kind == "diamond":
-        d.polygon(
-            [(x, y - h - 0.5), (x + h + 0.5, y), (x, y + h + 0.5), (x - h - 0.5, y)], fill=fill
-        )
+        d.polygon([(x, y - e), (x + e, y), (x, y + e), (x - e, y)], fill=fill)
     elif kind == "star":
-        outer, inner = h + 1, (h + 1) * 0.45
+        # a five-point star is wider (2 cos 18 = 1.90 r) than tall (1 + cos 36 = 1.81 r):
+        # size the width to the box and centre the height in it
+        outer = e / math.cos(math.pi / 10)
+        inner = outer * 0.47
+        cy = y + outer * (1 - math.cos(math.pi / 5)) / 2
         pts = []
         for i in range(10):
             a = math.pi / 2 + i * math.pi / 5
             rad = outer if i % 2 == 0 else inner
-            pts.append((x + rad * math.cos(a), y - rad * math.sin(a)))
+            pts.append((x + rad * math.cos(a), cy - rad * math.sin(a)))
         d.polygon(pts, fill=fill)
     elif kind == "finger":
-        # a pointing hand: a tall index finger rising from a rounded palm, knuckles stepped
+        # a pointing hand: an index finger rising from a rounded palm, all within the box
         fw = max(2, round(size * 0.3))
-        fx = x - h + fw / 2
-        top, mid, base = y - round(size * 1.0), y - round(size * 0.15), y + round(size * 0.7)
-        d.rounded_rectangle([fx - fw / 2, top, fx + fw / 2, mid + 1], radius=fw / 2, fill=fill)
-        d.rounded_rectangle([x - h, mid, x + h, base], radius=max(1, size // 3), fill=fill)
-        d.rounded_rectangle(
-            [fx + fw / 2, mid - round(size * 0.2), x + h, mid + 1], radius=1, fill=fill
-        )
+        left, right, top, base = x - e, x + e, y - e, y + e
+        mid = top + round(size * 0.45)
+        d.rounded_rectangle([left, top, left + fw - 1, mid], radius=fw / 2, fill=fill)
+        d.rounded_rectangle([left, mid, right, base], radius=max(1, size // 3), fill=fill)
+        knuckle = mid - max(1, round(size * 0.15))
+        d.rounded_rectangle([left + fw - 1, knuckle, right, mid], radius=1, fill=fill)
 
 
 def tap_room() -> int:

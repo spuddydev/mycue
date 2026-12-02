@@ -132,3 +132,17 @@ def test_default_tap_dot_matches_a_status_dot_pixel_for_pixel():
         b, db = r.canvas()
         r.status_dot(db, 300 - 8, t.top + 9, "accent")
     assert a.tobytes() == b.tobytes()
+
+
+@pytest.mark.parametrize("size", [5, 7, 9, 11])
+def test_every_stock_tap_mark_fills_the_same_box(size):
+    from PIL import Image, ImageDraw
+
+    for kind in ("dot", "ring", "square", "diamond", "star", "finger"):
+        im = Image.new("L", (40, 40))
+        r.mark_shape(ImageDraw.Draw(im), kind, 20, 20, size, 255)
+        left, top, right, bottom = im.getbbox()
+        assert abs((right - left) - size) <= 1, kind
+        assert abs((bottom - top) - size) <= 1, kind
+        assert left >= 20 - size // 2 and top >= 20 - size // 2, kind
+        assert right <= 20 + size // 2 + 1 and bottom <= 20 + size // 2 + 1, kind
