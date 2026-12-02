@@ -8,7 +8,7 @@ glanceable display on it in a few lines.**
 ![Status: alpha](https://img.shields.io/badge/status-alpha-orange)
 [![Docs](https://img.shields.io/badge/docs-spuddydev.github.io%2Fmycue-blue)](https://spuddydev.github.io/mycue/)
 
-![Two screens drawn by mycue: a home tab with a clock and issue count, and a website check](docs/images/screens.png)
+![Two screens drawn by mycue: a home tab with a clock and issue count, and a website check](https://raw.githubusercontent.com/spuddydev/mycue/main/docs/images/screens.png)
 
 ```python
 import mycue as mc
