@@ -6,6 +6,7 @@
 A tab lays its visible widgets out by size. When any of them is tappable, a tap goes only to
 the card under the finger (or, in a gap or past an edge, the nearest card), and a tap on a card
 that is not tappable does nothing. When none is, the tab's own tap takes a tap anywhere.
+tap_when, a function, keeps the tab's own tap (and its header mark) only while it is true.
 message, when it returns text,
 replaces the widgets with one card saying it (no data yet, for instance). visible lets a tab
 come and go: the app asks before every frame.
@@ -38,11 +39,12 @@ class Tab(Page):
         visible: Callable[[], bool] | None = None,
         tap: Callable[[], Page | None] | None = None,
         home_after: float | None = None,
+        tap_when: Callable[[], bool] | None = None,
     ) -> None:
         self.name, self.home_after = name, home_after
         self.widgets = list(widgets or [])
         self._head, self.sub, self._message = head, sub, message
-        self._visible, self._tap = visible, tap
+        self._visible, self._tap, self._tap_when = visible, tap, tap_when
         self._boxes: list[tuple[Widget, tuple[int, int]]] = []
 
     def add(self, widget: Widget) -> Tab:
@@ -51,6 +53,11 @@ class Tab(Page):
 
     def visible(self) -> bool:
         return self._visible() if self._visible else True
+
+    @property
+    def tappable(self) -> bool:
+        """Whether the tab's own tap is live: given, and tap_when (if any) true."""
+        return self._tap is not None and (self._tap_when is None or bool(self._tap_when()))
 
     def head(self, now: float) -> Head:
         return self._head(now) if self._head else (self.name, self.sub, "accent")
@@ -70,7 +77,7 @@ class Tab(Page):
                 w.draw(d, left, right, now)
                 if w.tappable:
                     r.tap_mark(d, right)
-        if self._tap and not any(w.tappable for w, _ in self._boxes) and r.theme().title_width:
+        if self.tappable and not any(w.tappable for w, _ in self._boxes) and r.theme().title_width:
             r.tap_mark(d, r.theme().title_width - r.theme().gap)  # a tap anywhere opens something
 
     def hit(self, x: int) -> Widget | None:
@@ -89,4 +96,4 @@ class Tab(Page):
         if any(w.tappable for w, _ in self._boxes):
             w = self.hit(x)
             return w.tap(x, now) if w is not None and w.tappable else None
-        return self._tap() if self._tap else None
+        return self._tap() if self.tappable else None

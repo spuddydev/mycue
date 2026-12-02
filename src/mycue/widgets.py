@@ -54,7 +54,10 @@ class StatWidget(Widget):
 
     The card greys out while any source whose .value read() touched has gone stale, or source
     when given. track=False skips the first: for a summary that reports staleness itself,
-    like the issues count, which is current even when its sources are not."""
+    like the issues count, which is current even when its sources are not.
+
+    tap_when, a function, makes a tap card tappable only while it is true: a card whose log
+    would be empty shows no tap mark and ignores taps."""
 
     def __init__(
         self,
@@ -65,10 +68,11 @@ class StatWidget(Widget):
         size: float | int = 1.0,
         clocked: bool = False,
         track: bool = True,
+        tap_when: Callable[[], bool] | None = None,
     ) -> None:
         self.read, self.source, self.size, self.clocked = read, source, size, clocked
         self.track = track
-        self._visible, self._tap = visible, tap
+        self._visible, self._tap, self._tap_when = visible, tap, tap_when
 
     def visible(self) -> bool:
         return self._visible() if self._visible else True
@@ -85,10 +89,10 @@ class StatWidget(Widget):
 
     @property
     def tappable(self) -> bool:
-        return self._tap is not None
+        return self._tap is not None and (self._tap_when is None or bool(self._tap_when()))
 
     def tap(self, x, now=0.0):
-        return self._tap() if self._tap else None
+        return self._tap() if self.tappable else None
 
 
 class ClockWidget(Widget):

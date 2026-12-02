@@ -57,11 +57,14 @@ class IssuesLog(ScrollLog):
 
 
 def issues_widget(issues: Issues) -> StatWidget:
-    """The count, red with any, green with none; a tap opens the log."""
+    """The count, red with any, green with none; a tap opens the log while there are any."""
 
     def read() -> r.Tile:
         n = len(issues.rows())
         return r.Tile("ISSUES", str(n), tone="bad") if n else r.Tile("ISSUES", "none", tone="good")
 
     # the count says what is stale itself, so its sources going quiet must not grey it
-    return StatWidget(read, tap=lambda: IssuesLog(issues), track=False)
+    # and with nothing to list there is nothing to open
+    return StatWidget(
+        read, tap=lambda: IssuesLog(issues), track=False, tap_when=lambda: bool(issues.rows())
+    )
