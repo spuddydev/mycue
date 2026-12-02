@@ -154,3 +154,22 @@ def test_a_card_greys_when_a_source_it_reads_goes_stale():
             _ = other.value
         assert inner == {other}
     assert outer == {other}  # nested blocks report up
+
+
+def test_issues_count_stays_current_when_its_sources_go_stale():
+    from mycue.issues import Issues, issues_widget
+
+    t = [1000.0]
+    src = Poller("pm", lambda: {"up": False}, 10, clock=lambda: t[0])
+    src.poll_once()
+    issues = Issues()
+    issues.add("pm", lambda: ["pm offline"], when=lambda: not src.value["up"])
+    w = issues_widget(issues)
+    seen = []
+    orig, r.tile = r.tile, lambda d, left, right, tile, dim=False, tappable=False: seen.append(dim)
+    try:
+        t[0] += 100  # pm is stale
+        w.draw(r.canvas()[1], 0, 100, 0)
+    finally:
+        r.tile = orig
+    assert seen == [False]

@@ -53,7 +53,8 @@ class StatWidget(Widget):
     time, read(now), so a card can count down or flip state between polls.
 
     The card greys out while any source whose .value read() touched has gone stale, or source
-    when given."""
+    when given. track=False skips the first: for a summary that reports staleness itself,
+    like the issues count, which is current even when its sources are not."""
 
     def __init__(
         self,
@@ -63,8 +64,10 @@ class StatWidget(Widget):
         tap: Callable[[], Page] | None = None,
         size: float | int = 1.0,
         clocked: bool = False,
+        track: bool = True,
     ) -> None:
         self.read, self.source, self.size, self.clocked = read, source, size, clocked
+        self.track = track
         self._visible, self._tap = visible, tap
 
     def visible(self) -> bool:
@@ -73,6 +76,8 @@ class StatWidget(Widget):
     def draw(self, d, left, right, now):
         with poll.tracking() as used:
             tile = self.read(now) if self.clocked else self.read()
+        if not self.track:
+            used.clear()
         if self.source is not None:
             used.add(self.source)
         stale = any(p.stale() for p in used)
