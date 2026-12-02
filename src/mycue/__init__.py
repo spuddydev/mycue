@@ -2,6 +2,7 @@
 
 from mycue.app import CLOSE, App, Banner, Page
 from mycue.device import Gesture, Nexus, NexusNotFound, Touch
+from mycue.display import Display, Log
 from mycue.issues import Issues, IssuesLog, issues_widget
 from mycue.logpage import Row, ScrollLog
 from mycue.poll import Poller
@@ -19,9 +20,11 @@ __all__ = [
     "App",
     "Banner",
     "ClockWidget",
+    "Display",
     "Gesture",
     "Issues",
     "IssuesLog",
+    "Log",
     "MessageWidget",
     "Nexus",
     "NexusNotFound",

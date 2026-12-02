@@ -61,6 +61,6 @@ def issues_widget(issues: Issues) -> StatWidget:
 
     def read() -> r.Tile:
         n = len(issues.rows())
-        return r.Tile("ISSUES", str(n), tone="bad") if n else r.Tile("ISSUES", "none", "good")
+        return r.Tile("ISSUES", str(n), tone="bad") if n else r.Tile("ISSUES", "none", tone="good")
 
     return StatWidget(read, tap=lambda: IssuesLog(issues))
