@@ -3,6 +3,8 @@ name = "mycue"
 version = "0.1.0"
 description = "Drive the Corsair iCUE Nexus touchscreen from Python, without iCUE"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE.md", "licenses/*"]
 requires-python = ">=3.12"
 dependencies = ["hidapi>=0.14", "pillow>=11"]
 
@@ -13,7 +15,7 @@ mycue = "mycue.cli:main"
 dev = ["pytest>=8", "ruff>=0.8"]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.ruff]
