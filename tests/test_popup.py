@@ -2,6 +2,7 @@ from mycue.app import CLOSE, App, Page
 from mycue.device import Gesture
 from mycue.popup import DOUBLE_TAP_S, IDLE_S, Popup
 from mycue.tabs import Tab
+from mycue.theme import Theme
 
 
 class Card(Popup):
@@ -207,7 +208,7 @@ class RedOpens(Opens):
 
 
 def test_fade_popup_fades_out_to_black_then_in_and_back():
-    from mycue.app import FADE_FRAMES
+    FADE_FRAMES = Theme().fade_frames
 
     t = [0.0]
     popup = Popup(Solid((200, 200, 200)), transition="fade")
@@ -251,7 +252,7 @@ def test_popup_expiring_fades_when_set():
 
 
 def test_home_tab_fades_back_after_its_timer():
-    from mycue.app import FADE_FRAMES
+    FADE_FRAMES = Theme().fade_frames
 
     t = [0.0]
     home = Tab("home", home_after=30.0)
