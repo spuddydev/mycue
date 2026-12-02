@@ -81,3 +81,6 @@ while it draws a frame or handles a gesture, so code in `draw` methods should ca
 `render.theme()`, not hold a theme of its own. Outside an App, `render.use(theme)` sets it and
 `with render.using(theme):` sets it for a block.
 
+`render.use` has no effect on an App: an App draws in its own theme, `Theme()` unless you
+pass one, so give it as `App(theme=...)` or `Display(theme=...)`.
+
