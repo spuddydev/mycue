@@ -26,7 +26,7 @@ dependencies = ["hidapi>=0.14", "pillow>=11"]
 
 [project.urls]
 Homepage = "https://github.com/spuddydev/mycue"
-Documentation = "https://github.com/spuddydev/mycue/tree/main/docs"
+Documentation = "https://spuddydev.github.io/mycue/"
 Source = "https://github.com/spuddydev/mycue"
 Issues = "https://github.com/spuddydev/mycue/issues"
 Changelog = "https://github.com/spuddydev/mycue/blob/main/CHANGELOG.md"
