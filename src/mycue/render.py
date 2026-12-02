@@ -182,10 +182,11 @@ def status_dot(d: ImageDraw.ImageDraw, x: int, y: int, name: str) -> None:
 def mark_shape(d: ImageDraw.ImageDraw, kind: str, x: int, y: int, size: int, fill: Colour) -> None:
     """One of the stock tap marks, about size pixels across, centred on x, y."""
     h = size / 2
+    e = (size - 1) / 2  # Pillow's bounds are inclusive: this makes a circle size px across
     if kind == "dot":
-        d.ellipse([x - h, y - h, x + h, y + h], fill=fill)
+        d.ellipse([x - e, y - e, x + e, y + e], fill=fill)
     elif kind == "ring":
-        d.ellipse([x - h, y - h, x + h, y + h], outline=fill, width=max(1, size // 4))
+        d.ellipse([x - e, y - e, x + e, y + e], outline=fill, width=max(1, size // 4))
     elif kind == "square":
         d.rectangle([x - h + 0.5, y - h + 0.5, x + h - 0.5, y + h - 0.5], fill=fill)
     elif kind == "diamond":
