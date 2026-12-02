@@ -121,3 +121,14 @@ def test_tap_mark_validation():
     with pytest.raises(ValueError):
         Theme(tap_size=2)
     assert Theme(tap_colour="#fff").tap_colour == (255, 255, 255)
+
+
+def test_default_tap_dot_matches_a_status_dot_pixel_for_pixel():
+    # deskhelper drew it as status_dot(d, right - 8, top + 9, "accent"): 7 px across
+    t = Theme()
+    with r.using(t):
+        a, da = r.canvas()
+        r.tap_mark(da, 300)
+        b, db = r.canvas()
+        r.status_dot(db, 300 - 8, t.top + 9, "accent")
+    assert a.tobytes() == b.tobytes()

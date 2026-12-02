@@ -38,6 +38,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The tap mark's dot and ring are `tap_size` pixels across; the default dot was a pixel
+  wider than a status dot.
 - A tap in the gap between cards, or past the last one, goes to the nearest card instead of
   missing.
 - Frames are sent as BGRA, the order the Nexus takes. Red and blue were swapped on the device.
