@@ -1,0 +1,109 @@
+# Display reference
+
+`mycue.Display` builds an [App](framework.md#app) one line per card. Every object it makes
+is a plain framework object, so you can always drop down a level.
+
+## `Display(theme=None, brightness=None, home_after=30.0, banner_timeout=60.0, clock=time.time)`
+
+| Argument | Meaning |
+| --- | --- |
+| `theme` | the [Theme](theme.md); `Theme()` when None |
+| `brightness` | 0 to 100, set when `run()` opens the device; left alone when None |
+| `home_after` | seconds untouched before a `home=True` tab takes the screen back |
+| `banner_timeout` | seconds an alert shows before hiding as if tapped; None waits for a tap |
+| `clock` | the time source, for tests |
+
+Attributes: `app` (the App), `theme` (settable), `sources`, `issue_list` (the Issues).
+
+## `source(name, fetch, every=10.0, retry=None) -> Poller`
+
+`fetch()` runs on its own thread every `every` seconds. While it is failing, it waits `retry`
+seconds between tries (`every` when None). The thread starts in `run()` (or `start()`). See
+[Poller](framework.md#poller).
+
+## `tab(name, sub="", *, source=None, home=False, home_after=None, tone="accent", visible=None, message=None, tap=None, head=None)`
+
+A context manager. Cards made inside the `with` block go into this tab. It yields the
+[Tab](framework.md#tab).
+
+| Argument | Meaning |
+| --- | --- |
+| `name` | the header's title |
+| `sub` | the header's second line: text, or a function returning it |
+| `source` | the default `source` for the tab's cards. While it is stale the header says "waiting" or "stale", in the warn tone |
+| `home` | the screen returns here after `home_after` seconds untouched |
+| `home_after` | overrides the Display's `home_after` for this tab |
+| `tone` | the header title's tone name, or a function returning one |
+| `visible` | a function; while false the tab is out of the swipe order |
+| `message` | a function; when it returns text (or `(text, tone)`), that replaces the cards |
+| `tap` | a Page, Popup or function returning one, opened by a tap that misses every card |
+| `head` | `f(now) -> (name, sub, tone)`, which replaces name, sub, tone and the stale handling |
+
+Tabs swipe in the order they were made.
+
+## Cards
+
+Every card method returns its [Widget](framework.md#widget). It raises `RuntimeError` when
+called outside a `with ui.tab(...)` block.
+
+### `stat(label, value, *, fmt=None, unit="", meter=None, lo=0.0, hi=1.0, tone=None, warn=None, bad=None, source=None, size=1.0, visible=None, tap=None) -> StatWidget`
+
+| Argument | Meaning |
+| --- | --- |
+| `label` | small uppercase text at the top |
+| `value` | a value or a function returning one; None shows `--`, and a raise shows `--` |
+| `fmt` | a format string (`"{:.0%}"`) or a function `f(value) -> str`; floats default to `{:g}` |
+| `unit` | appended to the text. Units in `Theme.units` draw smaller |
+| `meter` | `True`: a bar for `(value - lo) / (hi - lo)`. A function: its return value is the fraction |
+| `tone` | `"good"`, `"warn"` or `"bad"` for a status dot, `"dim"` to grey the value; or a function returning one |
+| `warn`, `bad` | thresholds that set the dot from the value when `tone` is None. If `bad < warn`, lower is worse |
+| `source` | greys the card while stale; defaults to the tab's source |
+| `size` | a float share of the row, or an int width in pixels |
+| `visible` | a function; the card hides while false |
+| `tap` | a Page, Popup or function returning one |
+
+### `clock(fmt="%H:%M", *, size=92, px=None) -> ClockWidget`
+
+The time. `fmt` is a strftime format, `size` the card width in pixels, and `px` the text size
+(the theme's `clock_size` when None).
+
+### `text(text, *, tone="dim", size=1.0) -> MessageWidget`
+
+A line of text, or a function returning one.
+
+### `issues(*, size=1.0) -> StatWidget`
+
+The number of issues. A tap opens the list.
+
+### `widget(w) -> Widget`
+
+Adds any [Widget](framework.md#widget).
+
+## Popups, alerts, issues
+
+### `log(name, rows, *, empty="nothing to show", empty_tone="dim", problem=None, tone="accent")`
+
+Returns a tap target that opens a `mycue.Log`. `rows()` returns strings, `(tag, text)`,
+`(tag, text, tone)` or `Row`s. Strings and pairs take `tone`. `problem()` returns text
+explaining why there are no rows, shown in amber.
+
+### `alert(text, when, *, sub="", tone="bad", key=None)`
+
+A banner while `when()` is true. `text` and `sub` may be functions. `key` decides whether this
+is the same alert: one tapped away shows again when its key changes. The key is the text when
+None. A `when` that raises counts as false.
+
+### `issue(tag, find, when=None)`
+
+`find()` returns a list of short texts. They count only while `when()` is true (when given).
+Texts starting with `tag` lose it, since the row shows it already.
+
+## Running
+
+| Method | Does |
+| --- | --- |
+| `run() -> int` | starts sources, opens the Nexus and shows the app until it is unplugged. Returns 0, or 2 with no device. Sets up `logging` at INFO |
+| `preview(path=None, scale=2) -> Image` | renders every tab, stacked, without the device. Polls sources once if they have no value. Saves to `path` if given |
+| `frame(drag=None) -> bytes` | the screen now, 640x48 RGBA |
+| `image() -> Image` | the same as a Pillow image |
+| `start()` / `stop()` | start or stop the source threads |
