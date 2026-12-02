@@ -23,6 +23,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- New data shows at once: a source finishing a poll wakes the run loop, instead of the
+  screen waiting up to a second for its next idle redraw.
+
 - Taps on a tab with tappable cards go only to those cards; a tap on a plain card or the
   header does nothing instead of falling through to the tab's own `tap`. A tab with no
   tappable cards still sends any tap to its `tap`. `Widget.tappable` says which cards count.

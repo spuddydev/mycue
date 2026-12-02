@@ -8,6 +8,7 @@ import sys
 import time
 from typing import NoReturn
 
+from mycue import poll
 from mycue.app import App
 from mycue.device import Calibration, Nexus, NexusNotFound
 
@@ -17,9 +18,9 @@ log = logging.getLogger(__name__)
 def run(nexus: Nexus, app: App, check_every: float = 5.0) -> None:
     """Show app on nexus until it is unplugged or a write fails.
 
-    Idle, it redraws once a second. While a finger drags or a slide or fade plays, it redraws
-    as fast as frames upload (about 45 ms each), reading touch input between frames. A frame
-    identical to the last one is not sent again.
+    Idle, it redraws once a second, and at once when a source finishes a poll. While a finger
+    drags or a slide or fade plays, it redraws as fast as frames upload (about 45 ms each),
+    reading touch input between frames. A frame identical to the last one is not sent again.
     """
     log.info("running")
     last: bytes | None = None
@@ -33,7 +34,10 @@ def run(nexus: Nexus, app: App, check_every: float = 5.0) -> None:
             for g in touch.gestures:
                 app.handle(g)
             drag = touch.drag
-            if touch.gestures or drag is not None or app.animating or now >= next_draw:
+            fresh = poll.updated.is_set()
+            if fresh:
+                poll.updated.clear()
+            if fresh or touch.gestures or drag is not None or app.animating or now >= next_draw:
                 frame = app.frame(drag=drag)
                 if frame != last:
                     nexus.show(frame)
