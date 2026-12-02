@@ -83,3 +83,12 @@ def test_clock_and_message_widgets_draw():
     img, d = r.canvas()
     ClockWidget().draw(d, 66, 154, 0)
     MessageWidget(lambda: "source is not connected").draw(d, 66, 637, 0)
+
+
+def test_issues_widget_with_no_issues_draws():
+    from mycue.issues import Issues, issues_widget
+
+    w = issues_widget(Issues())
+    assert w.read() == r.Tile("ISSUES", "none", tone="good")
+    img, d = r.canvas()
+    w.draw(d, 70, 160, 0)

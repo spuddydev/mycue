@@ -11,12 +11,9 @@ import time
 from PIL import Image, ImageDraw
 
 from mycue import launchd
-from mycue import render as r
 from mycue.app import App
 from mycue.device import HEIGHT, WIDTH, Nexus, NexusNotFound
-from mycue.issues import Issues, issues_widget
-from mycue.tabs import Tab
-from mycue.widgets import ClockWidget, StatWidget
+from mycue.display import Display
 
 
 def test_pattern() -> bytes:
@@ -35,24 +32,21 @@ def image_frame(path: str) -> bytes:
 
 def demo_app() -> App:
     """Two tabs of made-up numbers: enough to try swiping, tapping and the issues log."""
-    issues = Issues().add("demo", lambda: ["this is what an issue looks like"])
-    wobble = lambda base: min(1.0, max(0.0, base + random.uniform(-0.05, 0.05)))  # noqa: E731
-    app = App()
-    app.add_tab(Tab("home", [ClockWidget(), issues_widget(issues)], sub="mycue", home_after=30))
-    cpu = lambda: wobble(0.3)  # noqa: E731
-    app.add_tab(
-        Tab(
-            "demo",
-            [
-                StatWidget(lambda: r.Tile("CPU", r.pct(f := cpu()), f)),
-                StatWidget(lambda: r.Tile("RAM", r.pct(f := wobble(0.8)), f)),
-                StatWidget(lambda: r.Tile("DISK", r.pct(0.93), 0.93, tone="bad")),
-                StatWidget(lambda: r.Tile("TEMP", "48°C", tone="good")),
-            ],
-            sub="swipe me",
-        )
-    )
-    return app
+    ui = Display()
+
+    def wobble(base: float) -> float:
+        return min(1.0, max(0.0, base + random.uniform(-0.05, 0.05)))
+
+    with ui.tab("home", "mycue", home=True):
+        ui.clock()
+        ui.issues()
+    with ui.tab("demo", "swipe me"):
+        ui.stat("CPU", lambda: wobble(0.3), fmt="{:.0%}", meter=True)
+        ui.stat("RAM", lambda: wobble(0.8), fmt="{:.0%}", meter=True)
+        ui.stat("DISK", 0.93, fmt="{:.0%}", meter=True, warn=0.75, bad=0.9)
+        ui.stat("TEMP", 48, unit="°C", warn=70, bad=85)
+    ui.issue("demo", lambda: ["this is what an issue looks like"])
+    return ui.app
 
 
 def _device(args: argparse.Namespace) -> int:
