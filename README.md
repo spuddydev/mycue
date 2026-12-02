@@ -6,6 +6,7 @@ glanceable display on it in a few lines.**
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/spuddydev/mycue/blob/main/LICENSE)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-orange)
+[![Docs](https://img.shields.io/badge/docs-spuddydev.github.io%2Fmycue-blue)](https://spuddydev.github.io/mycue/)
 
 ![Two screens drawn by mycue: a home tab with a clock and issue count, and a website check](docs/images/screens.png)
 
@@ -217,7 +218,8 @@ mycue launchd install LABEL -- COMMAND... | launchd uninstall LABEL
 
 ## Documentation
 
-All docs are in [docs/](https://github.com/spuddydev/mycue/blob/main/docs/README.md):
+The full docs are at **[spuddydev.github.io/mycue](https://spuddydev.github.io/mycue/)**, with the source in
+[docs/](https://github.com/spuddydev/mycue/tree/main/docs):
 
 - **Tutorial**: [your first display](https://github.com/spuddydev/mycue/blob/main/docs/tutorial.md)
 - **How-to**: [install](https://github.com/spuddydev/mycue/blob/main/docs/how-to/install.md), [live data](https://github.com/spuddydev/mycue/blob/main/docs/how-to/data-sources.md),

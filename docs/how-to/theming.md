@@ -77,4 +77,4 @@ frame is about 45 ms on the device, so a lower number is a snappier animation.
 ui.preview("look.png")
 ```
 
-[examples/theming.py](../../examples/theming.py) is a starting point.
+[examples/theming.py](https://github.com/spuddydev/mycue/blob/main/examples/theming.py) is a starting point.
