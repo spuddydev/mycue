@@ -179,6 +179,42 @@ def status_dot(d: ImageDraw.ImageDraw, x: int, y: int, name: str) -> None:
     d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=ink(name))
 
 
+def _inside(pts: list[tuple[float, float]], px: float, py: float) -> bool:
+    """Whether px, py is inside the polygon pts (even-odd rule)."""
+    hit = False
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1], strict=True):
+        if (y1 > py) != (y2 > py) and px < x1 + (py - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
+
+
+def _cover(
+    d: ImageDraw.ImageDraw,
+    pts: list[tuple[float, float]],
+    x: int,
+    y: int,
+    size: int,
+    fill: Colour,
+    samples: int = 4,
+) -> None:
+    """Fill polygon pts (relative to x, y) antialiased: each pixel of the size box takes the
+    share of it the polygon covers. Pillow's own polygon fill rounds unevenly at a few
+    pixels, which leaves a small star lopsided; this is symmetric wherever pts are."""
+    half = size // 2
+    mask = Image.new("L", (size, size))
+    step = 1 / samples
+    for j in range(size):
+        for i in range(size):
+            cx, cy = i - half, j - half  # the pixel's centre, relative to x, y
+            n = sum(
+                _inside(pts, cx - 0.5 + (u + 0.5) * step, cy - 0.5 + (v + 0.5) * step)
+                for u in range(samples)
+                for v in range(samples)
+            )
+            mask.putpixel((i, j), round(255 * n / samples**2))
+    d.bitmap((x - half, y - half), mask, fill=fill)
+
+
 def mark_shape(d: ImageDraw.ImageDraw, kind: str, x: int, y: int, size: int, fill: Colour) -> None:
     """One of the stock tap marks, filling a size by size box centred on x, y, as the dot does."""
     h = size / 2
@@ -194,15 +230,15 @@ def mark_shape(d: ImageDraw.ImageDraw, kind: str, x: int, y: int, size: int, fil
     elif kind == "star":
         # a five-point star is wider (2 cos 18 = 1.90 r) than tall (1 + cos 36 = 1.81 r):
         # size the width to the box and centre the height in it
-        outer = e / math.cos(math.pi / 10)
+        outer = h / math.cos(math.pi / 10)
         inner = outer * 0.47
-        cy = y + outer * (1 - math.cos(math.pi / 5)) / 2
+        dy = outer * (1 - math.cos(math.pi / 5)) / 2
         pts = []
         for i in range(10):
             a = math.pi / 2 + i * math.pi / 5
             rad = outer if i % 2 == 0 else inner
-            pts.append((x + rad * math.cos(a), cy - rad * math.sin(a)))
-        d.polygon(pts, fill=fill)
+            pts.append((rad * math.cos(a), dy - rad * math.sin(a)))
+        _cover(d, pts, x, y, size, fill)
     elif kind == "finger":
         # a pointing hand: an index finger rising from a rounded palm, all within the box
         fw = max(2, round(size * 0.3))
