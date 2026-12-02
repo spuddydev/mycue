@@ -124,3 +124,33 @@ def test_a_widget_is_tappable_when_it_overrides_tap():
     assert not Plain().tappable and Opens().tappable
     assert not StatWidget(lambda: r.Tile("A", "1")).tappable
     assert StatWidget(lambda: r.Tile("A", "1"), tap=lambda: "page").tappable
+
+
+def test_a_card_greys_when_a_source_it_reads_goes_stale():
+    from mycue.poll import tracking
+
+    t = [1000.0]
+    fresh = Poller("a", lambda: 1, 10, clock=lambda: t[0])
+    other = Poller("b", lambda: 2, 1000, clock=lambda: t[0])
+    fresh.poll_once()
+    other.poll_once()
+    seen = []
+
+    def tile_spy(d, left, right, tile, dim=False, tappable=False):
+        seen.append(dim)
+
+    w = StatWidget(lambda: r.Tile("A", str(fresh.value + other.value)))
+    orig, r.tile = r.tile, tile_spy
+    try:
+        img, d = r.canvas()
+        w.draw(d, 0, 100, 0)
+        t[0] += 100  # a is three intervals and ten seconds quiet, b is not
+        w.draw(d, 0, 100, 0)
+    finally:
+        r.tile = orig
+    assert seen == [False, True]
+    with tracking() as outer:
+        with tracking() as inner:
+            _ = other.value
+        assert inner == {other}
+    assert outer == {other}  # nested blocks report up

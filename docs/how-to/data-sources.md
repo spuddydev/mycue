@@ -11,7 +11,7 @@ A card's value can be:
 
 ```python
 nas = ui.source("nas", fetch_nas, every=10, retry=60)
-ui.stat("CPU", lambda: nas.value["cpu"], source=nas)
+ui.stat("CPU", lambda: nas.value["cpu"])
 ```
 
 A source runs `fetch` on its own thread every `every` seconds. While it is failing it waits
@@ -19,9 +19,10 @@ A source runs `fetch` on its own thread every `every` seconds. While it is faili
 (`.at`), and the last error (`.error`, a string, or None). `.stale()` is true when it has never
 answered, or has not answered for more than three intervals plus ten seconds.
 
-A card with a `source` greys out while that source is stale. Give the source to the tab
-instead (`ui.tab("nas", source=nas)`) and every card in the tab uses it, and the header says
-"waiting" or "stale".
+A card greys out by itself while any source it reads has gone stale: mycue notes which
+sources' `.value` each card touches as it draws. `source=` on a card adds one explicitly, for
+a card whose value depends on a source without reading its `.value`. Give a source to the tab
+(`ui.tab("nas", source=nas)`) and its header says "waiting" or "stale" too.
 
 If `fetch` raises, the error is logged (logger `mycue.poll`) and the last value stays. If a
 card's value function raises, the card shows `--`. Neither stops the display.

@@ -23,6 +23,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- A stat card greys out while any source it reads is stale, found by noting which sources'
+  `.value` it touches as it draws; `source=` is no longer needed for that.
+
 - New data shows at once: a source finishing a poll wakes the run loop, instead of the
   screen waiting up to a second for its next idle redraw.
 

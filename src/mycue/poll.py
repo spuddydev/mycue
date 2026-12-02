@@ -5,13 +5,31 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 log = logging.getLogger(__name__)
 
 # Set whenever any poller finishes a poll, so the run loop redraws at once instead of waiting
 # for its next idle tick.
 updated = threading.Event()
+
+_reads = threading.local()
+
+
+@contextmanager
+def tracking() -> Iterator[set[Poller]]:
+    """Collect every Poller whose .value is read inside the block, on this thread. A stat card
+    draws inside one, so it greys out when any source it read has gone stale."""
+    outer = getattr(_reads, "used", None)
+    used: set[Poller] = set()
+    _reads.used = used
+    try:
+        yield used
+    finally:
+        _reads.used = outer
+        if outer is not None:
+            outer |= used
 
 
 class Poller[T]:
@@ -27,11 +45,24 @@ class Poller[T]:
         that is down for a long while need not be tried, or logged, every interval)."""
         self.name, self.fetch, self.interval, self._clock = name, fetch, interval, clock
         self.retry = retry if retry is not None else interval
-        self.value: T | None = None
+        self._value: T | None = None
         self.at: float | None = None
         self.error: str | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+
+    @property
+    def value(self) -> T | None:
+        """The last good result, or None before the first. Reading it inside tracking()
+        records this source."""
+        used = getattr(_reads, "used", None)
+        if used is not None:
+            used.add(self)
+        return self._value
+
+    @value.setter
+    def value(self, v: T | None) -> None:
+        self._value = v
 
     def poll_once(self) -> None:
         try:

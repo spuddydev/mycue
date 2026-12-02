@@ -16,6 +16,7 @@ from datetime import datetime
 
 from PIL import ImageDraw
 
+from mycue import poll
 from mycue import render as r
 from mycue.app import Page
 from mycue.poll import Poller
@@ -49,7 +50,10 @@ class Widget:
 
 class StatWidget(Widget):
     """A stat card from read(), which returns a Tile. With clocked=True read takes the frame's
-    time, read(now), so a card can count down or flip state between polls."""
+    time, read(now), so a card can count down or flip state between polls.
+
+    The card greys out while any source whose .value read() touched has gone stale, or source
+    when given."""
 
     def __init__(
         self,
@@ -67,8 +71,11 @@ class StatWidget(Widget):
         return self._visible() if self._visible else True
 
     def draw(self, d, left, right, now):
-        stale = self.source.stale() if self.source is not None else False
-        tile = self.read(now) if self.clocked else self.read()
+        with poll.tracking() as used:
+            tile = self.read(now) if self.clocked else self.read()
+        if self.source is not None:
+            used.add(self.source)
+        stale = any(p.stale() for p in used)
         r.tile(d, left, right, tile, dim=stale, tappable=self.tappable)
 
     @property
