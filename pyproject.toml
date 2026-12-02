@@ -1,12 +1,35 @@
 [project]
 name = "mycue"
 version = "0.1.0"
-description = "Drive the Corsair iCUE Nexus touchscreen from Python, without iCUE"
+description = "Drive the Corsair iCUE Nexus touchscreen from Python, without iCUE, and build glanceable displays on it"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE.md", "licenses/*"]
 requires-python = ">=3.12"
+authors = [{ name = "spuddydev" }]
+keywords = ["corsair", "icue", "nexus", "touchscreen", "hid", "display", "dashboard", "keyboard"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Hardware :: Universal Serial Bus (USB) :: Human Interface Device (HID)",
+    "Topic :: System :: Monitoring",
+    "Typing :: Typed",
+]
 dependencies = ["hidapi>=0.14", "pillow>=11"]
+
+[project.urls]
+Homepage = "https://github.com/spuddydev/mycue"
+Documentation = "https://github.com/spuddydev/mycue/tree/main/docs"
+Source = "https://github.com/spuddydev/mycue"
+Issues = "https://github.com/spuddydev/mycue/issues"
+Changelog = "https://github.com/spuddydev/mycue/blob/main/CHANGELOG.md"
 
 [project.scripts]
 mycue = "mycue.cli:main"
@@ -17,6 +40,10 @@ dev = ["pytest>=8", "ruff>=0.8"]
 [build-system]
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "docs", "udev", "LICENSE", "NOTICE.md", "licenses",
+           "README.md", "CHANGELOG.md", "CONTRIBUTING.md"]
 
 [tool.ruff]
 line-length = 100
