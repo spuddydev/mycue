@@ -1,0 +1,87 @@
+"""Widgets: the cards a tab lays out in a row.
+
+A widget draws itself into a box the tab gives it, can hide itself, and can open a popup when
+its card is tapped. Most widgets are a StatWidget: a function returning a Tile (label, value,
+meter, status) and, optionally, the source it reads, so it greys out when that goes stale.
+
+    StatWidget(lambda: Tile("CPU", pct(stats().cpu), stats().cpu), source=nas)
+    StatWidget(read_trades, visible=lambda: connected(status))
+    ClockWidget(width=92)
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import datetime
+
+from PIL import ImageDraw
+
+from mycue import render as r
+from mycue.app import Page
+from mycue.poll import Poller
+
+
+class Widget:
+    """One card in a tab's row.
+
+    size is a float share of the row (1.0 by default) or an int fixed width in pixels, gap
+    included.
+    """
+
+    size: float | int = 1.0
+
+    def visible(self) -> bool:
+        return True
+
+    def draw(self, d: ImageDraw.ImageDraw, left: int, right: int, now: float) -> None:
+        raise NotImplementedError
+
+    def tap(self, x: int, now: float = 0.0) -> Page | None:
+        """A popup to open when this card is tapped, or None to let the tab decide."""
+        return None
+
+
+class StatWidget(Widget):
+    def __init__(
+        self,
+        read: Callable[[], r.Tile],
+        source: Poller | None = None,
+        visible: Callable[[], bool] | None = None,
+        tap: Callable[[], Page] | None = None,
+        size: float | int = 1.0,
+    ) -> None:
+        self.read, self.source, self.size = read, source, size
+        self._visible, self._tap = visible, tap
+
+    def visible(self) -> bool:
+        return self._visible() if self._visible else True
+
+    def draw(self, d, left, right, now):
+        stale = self.source.stale() if self.source is not None else False
+        r.tile(d, left, right, self.read(), dim=stale)
+
+    def tap(self, x, now=0.0):
+        return self._tap() if self._tap else None
+
+
+class ClockWidget(Widget):
+    """The time, large, on its own card."""
+
+    def __init__(self, size: int = 92, fmt: str = "%H:%M", px: int = 32) -> None:
+        self.size, self.fmt, self.px = size, fmt, px
+
+    def draw(self, d, left, right, now):
+        r.card(d, left, right)
+        text = datetime.fromtimestamp(now).strftime(self.fmt)
+        d.text(((left + right) // 2, r.TOP + 21), text, font=r.value_font(self.px),
+               fill=r.TEXT, anchor="mm")  # fmt: skip
+
+
+class MessageWidget(Widget):
+    """One line of text on a card, for a tab with nothing else to say."""
+
+    def __init__(self, text: Callable[[], str], tone: str = "dim") -> None:
+        self.text, self.tone = text, tone
+
+    def draw(self, d, left, right, now):
+        r.message(d, self.text(), self.tone, x0=left)

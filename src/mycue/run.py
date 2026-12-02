@@ -1,0 +1,60 @@
+"""The loop that keeps an App on the Nexus until the device goes away."""
+
+from __future__ import annotations
+
+import logging
+import time
+
+from mycue.app import App
+from mycue.device import Nexus, NexusNotFound
+
+log = logging.getLogger(__name__)
+
+
+def run(nexus: Nexus, app: App, check_every: float = 5.0) -> None:
+    """Show app on nexus until it is unplugged or a write fails.
+
+    Idle, it redraws once a second. While a finger drags or a slide or fade plays, it redraws
+    as fast as frames upload (about 45 ms each), reading touch input between frames. A frame
+    identical to the last one is not sent again.
+    """
+    log.info("running")
+    last: bytes | None = None
+    next_draw = next_check = 0.0
+    drag: int | None = None
+    try:
+        while True:
+            busy = drag is not None or app.animating
+            touch = nexus.poll(1 if busy else 50)
+            now = time.monotonic()
+            for g in touch.gestures:
+                app.handle(g)
+            drag = touch.drag
+            if touch.gestures or drag is not None or app.animating or now >= next_draw:
+                frame = app.frame(drag=drag)
+                if frame != last:
+                    nexus.show(frame)
+                    last = frame
+                next_draw = now + 1.0
+            if now >= next_check:
+                if not Nexus.connected():
+                    break
+                next_check = now + check_every
+    except OSError as e:
+        log.warning("device error: %s", e)
+    log.info("Nexus gone, exiting")
+
+
+def serve(app: App, brightness: int | None = None) -> int:
+    """Open the Nexus, run app on it until it goes away, and return an exit status:
+    0 when it ran, 2 when no Nexus is connected."""
+    try:
+        nexus = Nexus.open()
+    except NexusNotFound as e:
+        log.error("%s", e)
+        return 2
+    with nexus:
+        if brightness is not None:
+            nexus.set_brightness(brightness)
+        run(nexus, app)
+    return 0

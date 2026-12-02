@@ -1,0 +1,175 @@
+from mycue import render as r
+from mycue.app import BANNER_S, CLOSE, SLIDE_FRAMES, App, Banner, ClockPage, Page
+from mycue.device import FRAME_BYTES, Gesture
+
+
+class Named(Page):
+    def __init__(self, name, opens=None):
+        self.name, self.opens, self.taps = name, opens, []
+
+    def draw(self, img, d, now):
+        r.title(d, self.name)
+
+    def tap(self, x, now=0.0):
+        self.taps.append(x)
+        return self.opens
+
+
+def g(kind, x=10):
+    return Gesture(kind, x)
+
+
+def test_swipes_cycle_pages():
+    app = App([Named("a"), Named("b"), Named("c")])
+    app.handle(g("swipe_left"))
+    assert app.current.name == "b"
+    app.handle(g("swipe_right"))
+    app.handle(g("swipe_right"))
+    assert app.current.name == "c"
+    app.handle(g("jitter"))
+    assert app.current.name == "c"
+
+
+def test_tap_opens_popup_and_swipe_closes_it():
+    log = Named("log")
+    a = Named("a", opens=log)
+    app = App([a, Named("b")])
+    app.handle(g("tap", 300))
+    assert a.taps == [300] and app.current is log
+    app.handle(g("tap", 5))
+    assert log.taps == [5] and app.current is log
+    app.handle(g("swipe_left"))
+    assert app.current is a
+
+
+def test_banner_takes_over_until_tapped_and_returns_on_new_key():
+    state = {"b": Banner("hold:1", "HOLD")}
+    a = Named("a")
+    app = App([a], banner=lambda: state["b"])
+    assert app.active_banner().key == "hold:1"
+    app.handle(g("swipe_left"))
+    app.handle(g("tap"))
+    assert a.taps == [] and app.active_banner() is None
+    state["b"] = Banner("hold:2", "HOLD again")
+    assert app.active_banner().key == "hold:2"
+    state["b"] = None
+    assert app.active_banner() is None
+    state["b"] = Banner("hold:1", "HOLD")
+    assert app.active_banner() is not None  # cleared, so the same alert can return
+
+
+def test_frames_are_full_size():
+    app = App([ClockPage(), Named("x")], banner=lambda: None, clock=lambda: 0)
+    assert len(app.frame()) == FRAME_BYTES
+    app = App([ClockPage()], banner=lambda: Banner("k", "HOLD", "reason"))
+    assert len(app.frame()) == FRAME_BYTES
+
+
+def test_tiles_and_helpers_draw():
+    img, d = r.canvas()
+    r.tiles(d, [r.Tile("CPU", "12%", 0.12), r.Tile("RAM", "95%", 0.95), r.Tile("x", "a" * 40)])
+    r.dots(d, 4, 1)
+    assert r.level_tone(0.95) == "bad" and r.level_tone(0.8) == "warn"
+    assert r.level_tone(0.1) == "good" and r.level_tone(None) == "dim"
+    assert r.pct(None) == "--" and r.pct(0.426) == "43%"
+    assert r.fit(d, "a" * 200, 20, 50) < 20
+
+
+def test_tap_close_pops_popup():
+    log = Named("log", opens=CLOSE)
+    app = App([Named("a", opens=log)])
+    app.handle(g("tap"))
+    assert app.current is log
+    app.handle(g("tap"))
+    assert app.current.name == "a"
+    app.handle(g("tap"))
+    app.handle(g("tap"))  # closes it again
+    assert app.stack == []
+
+
+class Solid(Page):
+    def __init__(self, name, colour):
+        self.name, self.colour = name, colour
+
+    def draw(self, img, d, now):
+        d.rectangle([0, 0, r.WIDTH - 1, r.HEIGHT - 1], fill=self.colour)
+
+
+def px(frame, x, y=24):
+    i = (y * r.WIDTH + x) * 4
+    return tuple(frame[i : i + 3])
+
+
+def test_drag_shows_next_page_sliding_in():
+    red, blue, green = (200, 0, 0), (0, 0, 200), (0, 200, 0)
+    app = App([Solid("a", red), Solid("b", blue), Solid("c", green)], clock=lambda: 0)
+    f = app.frame(drag=-200)  # finger moving left: the next page comes in from the right
+    assert px(f, 100) == red and px(f, 600) == blue
+    f = app.frame(drag=200)  # moving right: the previous page comes in from the left
+    assert px(f, 100) == green and px(f, 600) == red
+    assert px(app.frame(drag=None), 600) == red
+
+
+def test_no_drag_over_popup_or_banner():
+    red = (200, 0, 0)
+    app = App([Solid("a", red), Solid("b", (0, 0, 200))], banner=lambda: Banner("k", "HOLD"))
+    assert not app.can_drag()
+    app = App([Solid("a", red), Solid("b", (0, 0, 200))])
+    app.stack.append(Solid("log", (9, 9, 9)))
+    assert px(app.frame(drag=-300), 600) == (9, 9, 9)
+
+
+def test_released_swipe_shows_every_slide_frame():
+    red, blue = (200, 0, 0), (0, 0, 200)
+    app = App([Solid("a", red), Solid("b", blue)], clock=lambda: 0)
+    app.handle(Gesture("swipe_left", 400, -100))
+    assert app.index == 1 and app.animating
+    lefts = []
+    for _ in range(SLIDE_FRAMES - 1):
+        f = app.frame()
+        lefts.append(px(f, 5))
+        assert px(f, 635) == blue
+    assert lefts[0] == red  # the old page is still leaving on the first frame
+    assert app.animating
+    assert px(app.frame(), 5) == blue and not app.animating
+
+
+def test_clip_shrinks_then_ellipsises():
+    img, d = r.canvas()
+    assert r.clip(d, "CPU", 11, 80) == ("CPU", 11)
+    text, size = r.clip(d, "a very long label that cannot possibly fit", 11, 60)
+    assert size == 9 and text.endswith("…") and d.textlength(text, font=r.font(9)) <= 60
+
+
+def test_banner_hides_itself_after_a_while():
+    t = [0.0]
+    b = Banner("halt:csy", "HALTED")
+    app = App([Named("a")], banner=lambda: b, clock=lambda: t[0])
+    assert app.active_banner() is b
+    t[0] = BANNER_S - 1
+    assert app.active_banner() is b
+    t[0] = BANNER_S + 1
+    assert app.active_banner() is None
+    b = Banner("halt:csz", "HALTED")  # something new shows again
+    assert app.active_banner() is b
+
+
+def test_page_list_can_change_and_keeps_your_place():
+    a, src, detail, offline, z = (Named(n) for n in ("a", "src", "detail", "offline", "z"))
+    up = [True]
+    app = App(lambda: [a, src, detail, z] if up[0] else [a, offline, z])
+    app.index = 3  # on z
+    up[0] = False
+    app.frame()
+    assert app.current is z and app.index == 2
+    up[0] = True
+    app.sync()
+    assert app.current is z
+    app.index = 2  # on detail, which goes away: stay at that position
+    up[0] = False
+    app.sync()
+    assert app.current is z and app.index == 2
+    app.index = 1
+    up[0] = True
+    app.handle(g("swipe_left"))
+    assert app.current is detail  # offline was at 1, became src at 1, then swiped to detail

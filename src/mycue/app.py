@@ -1,0 +1,317 @@
+"""Pages, swiping between them, pop-up pages opened by a tap, and a priority banner."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from datetime import datetime
+
+from PIL import Image, ImageDraw
+
+from mycue import render as r
+from mycue.device import Gesture
+
+CLOSE = object()  # returned from a pop-up page's tap to close it
+BANNER_S = 60.0  # a banner hides itself after this long, as if tapped
+SLIDE_FRAMES = 5  # frames a released swipe takes to finish sliding; each one is shown
+FADE_FRAMES = 4  # frames each half of a fade takes, out to black and then in; each one is shown
+TRANSITIONS = ("cut", "fade")  # how a popup opens, closes and changes tab
+
+
+def ease(p: float) -> float:
+    return 1 - (1 - p) ** 3
+
+
+class Page:
+    name = "page"
+
+    def draw(self, img: Image.Image, d: ImageDraw.ImageDraw, now: float) -> None:
+        raise NotImplementedError
+
+    def visible(self) -> bool:
+        """False hides this page from the swipe order for now."""
+        return True
+
+    def opened(self, now: float) -> None:
+        """Called when this page opens as a pop-up."""
+
+    def tap(self, x: int, now: float = 0.0) -> Page | object | None:
+        """Handle a tap; return a page to open on top, CLOSE to close this pop-up, or None."""
+        return None
+
+    def swipe(self, kind: str, now: float = 0.0) -> bool:
+        """Handle a swipe inside the page; True when it was used (no page change)."""
+        return False
+
+    def expired(self, now: float) -> bool:
+        """For a pop-up page: True once it should close by itself."""
+        return False
+
+
+class Banner:
+    """A full-screen alert that takes over until tapped away, keyed by what it is about."""
+
+    def __init__(self, key: str, text: str, sub: str = "", tone: str = "bad") -> None:
+        self.key, self.text, self.sub, self.tone = key, text, sub, tone
+
+    def draw(self, img: Image.Image, d: ImageDraw.ImageDraw, now: float) -> None:
+        """A dark card tinted toward the alert's colour, a stripe and badge in full colour,
+        and the words in text inks: urgent without a wall of saturated red."""
+        colour = r.TONES[self.tone]
+        x0, x1 = r.MARGIN, r.WIDTH - r.MARGIN
+        r.card(d, x0, x1, fill=r.mix(r.PANEL, colour, 0.18))
+        d.rounded_rectangle([x0, r.TOP, x0 + 5, r.BOTTOM], radius=3, fill=colour)
+        cx, cy = x0 + 26, (r.TOP + r.BOTTOM) // 2
+        d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], fill=colour)
+        bang = r.font(17, style="Bold")
+        d.text((cx, cy), "!", font=bang, fill=r.BG, anchor="mm")
+        tx = cx + 20
+        width = x1 - tx - 60
+        size = r.fit(d, self.text, 22, width, style="Semibold")
+        d.text((tx, r.TOP + (2 if self.sub else 9)), self.text, font=r.font(size, style="Semibold"),
+               fill=r.TEXT)  # fmt: skip
+        if self.sub:
+            sub, ssize = r.clip(d, self.sub, 11, width, style="Medium")
+            d.text((tx, r.TOP + 27), sub, font=r.font(ssize, style="Medium"), fill=r.DIM)
+        hint = r.font(9, style="Semibold")
+        d.text(
+            (x1 - 10, cy), "TAP TO HIDE", font=hint, fill=r.mix(colour, r.TEXT, 0.3), anchor="rm"
+        )
+
+
+class ClockPage(Page):
+    name = "clock"
+
+    def draw(self, img, d, now):
+        t = datetime.fromtimestamp(now)
+        r.title(d, t.strftime("%a"), t.strftime("%d %b"))
+        r.card(d, r.TITLE_W, r.WIDTH - r.MARGIN)
+        d.text((r.TITLE_W + 10, r.TOP + 1), t.strftime("%H:%M"), font=r.value_font(34), fill=r.TEXT)
+
+
+class App:
+    def __init__(
+        self,
+        pages: list[Page] | Callable[[], list[Page]] | None = None,
+        banner: Callable[[], Banner | None] | None = None,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        """Tabs are added with add_tab and alerts with add_alert; the swipe order is the tabs
+        whose visible() is true, asked again before each frame and gesture. pages may instead
+        be a fixed list or a function returning one."""
+        self.tabs: list[Page] = []
+        self.alerts: list[Callable[[], Banner | None]] = [banner] if banner else []
+        if pages is None:
+            self._source = lambda: [t for t in self.tabs if t.visible()]
+        else:
+            self._source = pages if callable(pages) else (lambda: pages)
+        self.pages: list[Page] = list(self._source())
+        self.index = 0
+        self.stack: list[Page] = []
+        self._banner = self._first_alert
+        self._dismissed: str | None = None
+        self._banner_key: str | None = None
+        self._banner_at = 0.0
+        self._clock = clock
+        self._slide: list[int] | None = None  # from, to, released dx, frames shown
+        self._fade: list | None = None  # the image faded from, frames shown
+        self._last: bytes | None = None  # the frame last shown
+        self._touched = clock()  # the last gesture or drag, for the return home
+
+    def add_tab(self, tab: Page) -> App:
+        """Add a tab at the end of the swipe order."""
+        self.tabs.append(tab)
+        self.sync()
+        return self
+
+    def add_alert(self, alert: Callable[[], Banner | None]) -> App:
+        """Add an alert: a function returning a banner while it holds. Earlier alerts win."""
+        self.alerts.append(alert)
+        return self
+
+    def _first_alert(self) -> Banner | None:
+        for alert in self.alerts:
+            b = alert()
+            if b is not None:
+                return b
+        return None
+
+    def sync(self) -> None:
+        """Take up a changed page list, staying on the same page when it is still there."""
+        new = list(self._source())
+        if new == self.pages:
+            return
+        cur = self.pages[self.index] if self.pages else None
+        self.pages = new
+        self._slide = None
+        self.index = new.index(cur) if cur in new else max(0, min(self.index, len(new) - 1))
+
+    @property
+    def current(self) -> Page:
+        return self.stack[-1] if self.stack else self.pages[self.index]
+
+    def active_banner(self) -> Banner | None:
+        b = self._banner()
+        if b is None:
+            self._dismissed = self._banner_key = None
+            return None
+        now = self._clock()
+        if b.key != self._banner_key:
+            self._banner_key, self._banner_at = b.key, now
+        elif now - self._banner_at > BANNER_S:
+            self._dismissed = b.key
+        return None if b.key == self._dismissed else b
+
+    def _view(self) -> tuple:
+        """What is on screen, as far as transitions care: the tab, the popup and its tab."""
+        top = self.stack[-1] if self.stack else None
+        return self.index, id(top) if top else None, getattr(top, "index", None)
+
+    def fade(self) -> None:
+        """Fade what is on screen out to black, then fade in whatever is shown next."""
+        if self._last is not None:
+            img = Image.frombytes("RGBA", (r.WIDTH, r.HEIGHT), self._last)
+            self._fade, self._slide = [img, 0], None
+
+    def home(self) -> int | None:
+        """The index of the first shown tab with home_after set, if any."""
+        for i, page in enumerate(self.pages):
+            if getattr(page, "home_after", None) is not None:
+                return i
+        return None
+
+    def _go_home(self, now: float) -> None:
+        """Fade back to the home tab once it has been left alone long enough elsewhere."""
+        i = self.home()
+        if i is None or self._fade is not None or self._slide is not None:
+            return
+        if (self.stack or self.index != i) and now - self._touched > self.pages[i].home_after:
+            self.fade()
+            self.stack.clear()
+            self.index = i
+            self._touched = now
+
+    def handle(self, g: Gesture) -> None:
+        self._touched = self._clock()
+        top = self.stack[-1] if self.stack else None
+        before = self._view()
+        self._handle(g)
+        if self._view() == before:
+            return
+        after = self.stack[-1] if self.stack else None
+        # a popup opening, closing or changing tab moves the way that popup says
+        popup = after if after is not None else top
+        if popup is not None and getattr(popup, "transition", "cut") == "fade":
+            self.fade()
+
+    def _handle(self, g: Gesture) -> None:
+        self.sync()
+        banner = self.active_banner()
+        if banner is not None:
+            if g.kind == "tap":
+                self._dismissed = banner.key
+            return
+        now = self._clock()
+        if g.kind == "tap":
+            opened = self.current.tap(g.x, now)
+            if opened is CLOSE:
+                if self.stack:
+                    self.stack.pop()
+            elif isinstance(opened, Page) and not self.stack:  # no popups in popups
+                opened.opened(now)
+                self.stack.append(opened)
+            return
+        if g.kind not in ("swipe_left", "swipe_right") or self.current.swipe(g.kind, now):
+            return
+        if self.stack:
+            self.stack.pop()
+            return
+        step = 1 if g.kind == "swipe_left" else -1
+        before = self.index
+        self.index = (self.index + step) % len(self.pages)
+        if self.index != before:
+            self._slide = [before, self.index, g.dx, 0]
+
+    @property
+    def animating(self) -> bool:
+        return self._slide is not None or self._fade is not None
+
+    def can_drag(self) -> bool:
+        return (
+            not self.stack
+            and self._fade is None
+            and len(self.pages) > 1
+            and self.active_banner() is None
+        )
+
+    def _page_image(self, i: int, now: float) -> Image.Image:
+        img, d = r.canvas()
+        self.pages[i].draw(img, d, now)
+        r.dots(d, len(self.pages), i)
+        return img
+
+    def _pair(self, a: int, b: int, offset: int, now: float) -> bytes:
+        """Page a shifted by offset, with page b beside it on the side it comes in from."""
+        img, _ = r.canvas()
+        img.paste(self._page_image(a, now), (offset, 0))
+        if offset:
+            side = r.WIDTH if offset < 0 else -r.WIDTH
+            img.paste(self._page_image(b, now), (offset + side, 0))
+        return r.to_frame(img)
+
+    def frame(self, drag: int | None = None) -> bytes:
+        self._last = self._frame(drag)
+        return self._last
+
+    def _frame(self, drag: int | None) -> bytes:
+        self.sync()
+        now = self._clock()
+        if drag is not None:
+            self._touched = now
+        while self.stack and self.stack[-1].expired(now):
+            # a popup closing by itself always fades, so the change is never abrupt
+            self.stack.pop()
+            self.fade()
+        self._go_home(now)
+        if self._fade is not None:
+            # frame-stepped like the slide: out to black, then in
+            src, shown = self._fade
+            shown += 1
+            if shown >= 2 * FADE_FRAMES:
+                self._fade = None
+            else:
+                self._fade[1] = shown
+                black, _ = r.canvas()
+                if shown <= FADE_FRAMES:
+                    return r.to_frame(Image.blend(black, src, 1 - shown / FADE_FRAMES))
+                to = self._render(now)
+                return r.to_frame(Image.blend(black, to, (shown - FADE_FRAMES) / FADE_FRAMES))
+        if self._slide is not None:
+            # Frame-stepped rather than timed: uploads take ~45 ms, and a timed slide
+            # skipped most of its frames.
+            src, dst, start, shown = self._slide
+            shown += 1
+            if shown >= SLIDE_FRAMES:
+                self._slide = None
+            else:
+                self._slide[3] = shown
+                end = -r.WIDTH if start < 0 else r.WIDTH
+                offset = int(start + (end - start) * ease(shown / SLIDE_FRAMES))
+                return self._pair(src, dst, offset, now)
+        if drag and self.can_drag():
+            drag = max(-r.WIDTH, min(r.WIDTH, drag))
+            step = 1 if drag < 0 else -1
+            return self._pair(self.index, (self.index + step) % len(self.pages), drag, now)
+        return r.to_frame(self._render(now))
+
+    def _render(self, now: float) -> Image.Image:
+        """The screen at rest: the banner, or the popup or tab shown."""
+        img, d = r.canvas()
+        banner = self.active_banner()
+        if banner is not None:
+            banner.draw(img, d, now)
+        else:
+            self.current.draw(img, d, now)
+            if not self.stack:
+                r.dots(d, len(self.pages), self.index)
+        return img
