@@ -36,6 +36,9 @@ tuples. Font paths expand `~`.
 | `radius` | `6` | card corners |
 | `title_width` | `66` | the header card, gap included; 0 for none |
 | `meter_height` | `3` | bar thickness |
+| `tap_mark` | `'dot'` | what marks a card a tap opens: `dot`, `ring`, `square`, `diamond`, `star`, `finger`, `none`, or a function |
+| `tap_colour` | `None` | the tap mark's colour; the accent when None |
+| `tap_size` | `7` | the tap mark's size in pixels, at least 3 |
 | `meter_warn` | `0.75` | meter turns warn at this fraction |
 | `meter_bad` | `0.9` | meter turns bad at this fraction |
 | `units` | `('%', '°C', '°F', 'ms', 'KB', 'MB', 'GB', 'TB')` | suffixes drawn smaller after a number |
@@ -45,6 +48,25 @@ tuples. Font paths expand `~`.
 `font`, `mono_font` and `value_font` are None by default, which means the system font. The
 `*_style` fields name an instance of a variable font. Sizes are the largest the text may be,
 and text shrinks to fit its card.
+
+## The tap mark
+
+A small mark in a card's top-right corner says that tapping the card opens something. A
+status dot moves just left of it. When a whole tab opens something on a tap and none of its
+cards does, the mark goes in the header card's corner instead; with `title_width=0` there is
+no header, so no mark. Cards without a mark don't react to taps.
+
+```python
+mc.Theme(tap_mark="star", tap_colour="#f5c542", tap_size=9)
+mc.Theme(tap_mark="none")  # no marks
+
+
+def heart(d, x, y, size, fill):  # your own: draw centred on x, y
+    d.text((x, y), "♥", fill=fill, anchor="mm")
+
+
+mc.Theme(tap_mark=heart)
+```
 
 Properties: `tones` (a dict from tone name to colour), `top` and `bottom` (the y range cards
 fill).

@@ -62,12 +62,16 @@ class Tab(Page):
         if msg:
             r.message(d, msg[0], msg[1])
             self._boxes = []
-            return
-        shown = [w for w in self.widgets if w.visible()]
-        boxes = r.slots(r.content_left(), r.content_right(), [w.size for w in shown])
-        self._boxes = list(zip(shown, boxes, strict=True))
-        for w, (left, right) in self._boxes:
-            w.draw(d, left, right, now)
+        else:
+            shown = [w for w in self.widgets if w.visible()]
+            boxes = r.slots(r.content_left(), r.content_right(), [w.size for w in shown])
+            self._boxes = list(zip(shown, boxes, strict=True))
+            for w, (left, right) in self._boxes:
+                w.draw(d, left, right, now)
+                if w.tappable:
+                    r.tap_mark(d, right)
+        if self._tap and not any(w.tappable for w, _ in self._boxes) and r.theme().title_width:
+            r.tap_mark(d, r.theme().title_width - r.theme().gap)  # a tap anywhere opens something
 
     def hit(self, x: int) -> Widget | None:
         """The widget a tap at x means: the card it lands on, or in a gap or past an edge the

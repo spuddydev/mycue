@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from mycue.device import HEIGHT
@@ -34,6 +35,7 @@ SYSTEM_MONO = (
     "C:/Windows/Fonts/consola.ttf",
 )
 TONES = ("text", "dim", "faint", "accent", "good", "warn", "bad")
+TAP_MARKS = ("dot", "ring", "square", "diamond", "star", "finger", "none")
 COLOURS = ("bg", "panel", "text", "dim", "faint", "accent", "good", "warn", "bad")
 
 
@@ -98,6 +100,12 @@ class Theme:
     title_width: int = 66  # the header card, gap included; 0 for none
     meter_height: int = 3
 
+    # the tap mark in a card's top-right corner, saying a tap opens something: one of
+    # TAP_MARKS, or a function (d, x, y, size, colour) drawing one centred on x, y
+    tap_mark: str | Callable = "dot"
+    tap_colour: Colour | str | None = None  # the accent when None
+    tap_size: int = 7
+
     # meters: fill colour changes at these fractions
     meter_warn: float = 0.75
     meter_bad: float = 0.9
@@ -112,6 +120,12 @@ class Theme:
     def __post_init__(self) -> None:
         for name in COLOURS:
             object.__setattr__(self, name, colour(getattr(self, name)))
+        if self.tap_colour is not None:
+            object.__setattr__(self, "tap_colour", colour(self.tap_colour))
+        if not callable(self.tap_mark) and self.tap_mark not in TAP_MARKS:
+            raise ValueError(f"tap_mark must be one of {', '.join(TAP_MARKS)} or a function")
+        if self.tap_size < 3:
+            raise ValueError("tap_size must be at least 3")
         for name in ("font", "mono_font", "value_font"):
             path = getattr(self, name)
             if path is not None:

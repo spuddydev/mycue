@@ -79,3 +79,45 @@ def test_banner_timeout_none_keeps_it_up():
     assert app.active_banner() is b
     t[0] = 10_000
     assert app.active_banner() is b
+
+
+def mark_pixel(theme, tab):
+    """The colour at the tap mark's centre on a 3-card tab: the first card's corner."""
+    with r.using(theme):
+        img, d = r.canvas()
+        tab.draw(img, d, 0.0)
+        right = tab._boxes[0][1][1] if tab._boxes else theme.title_width - theme.gap
+        x = right - 4 - (theme.tap_size + 1) // 2
+        y = theme.top + max(9, 4 + (theme.tap_size + 1) // 2)
+        return img.getpixel((x, y))[:3]
+
+
+def stat_tab(tap):
+    return Tab("t", [StatWidget(lambda: r.Tile("A", "1"), tap=tap) for _ in range(3)])
+
+
+def test_tappable_cards_get_the_tap_mark_in_the_themes_shape_and_colour():
+    t = Theme()
+    assert mark_pixel(t, stat_tab(lambda: None)) == t.accent
+    assert mark_pixel(t, stat_tab(None)) == t.panel  # not tappable: no mark
+    for kind in ("dot", "square", "diamond", "star", "finger"):
+        gold = t.replace(tap_mark=kind, tap_colour="#f5c542")
+        assert mark_pixel(gold, stat_tab(lambda: None)) == (245, 197, 66), kind
+    assert mark_pixel(t.replace(tap_mark="none"), stat_tab(lambda: None)) == t.panel
+
+
+def test_a_whole_tab_tap_marks_the_header_and_a_custom_mark_is_called():
+    t = Theme()
+    assert mark_pixel(t, Tab("t", tap=lambda: None)) == t.accent
+    calls = []
+    custom = t.replace(tap_mark=lambda d, x, y, size, fill: calls.append((size, fill)))
+    mark_pixel(custom, stat_tab(lambda: None))
+    assert calls and calls[0] == (7, t.accent)
+
+
+def test_tap_mark_validation():
+    with pytest.raises(ValueError):
+        Theme(tap_mark="heart")
+    with pytest.raises(ValueError):
+        Theme(tap_size=2)
+    assert Theme(tap_colour="#fff").tap_colour == (255, 255, 255)

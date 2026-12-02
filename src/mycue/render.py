@@ -18,6 +18,7 @@ its own before each frame. Tones are names: "text", "dim", "faint", "accent", "g
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -178,6 +179,60 @@ def status_dot(d: ImageDraw.ImageDraw, x: int, y: int, name: str) -> None:
     d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=ink(name))
 
 
+def mark_shape(d: ImageDraw.ImageDraw, kind: str, x: int, y: int, size: int, fill: Colour) -> None:
+    """One of the stock tap marks, about size pixels across, centred on x, y."""
+    h = size / 2
+    if kind == "dot":
+        d.ellipse([x - h, y - h, x + h, y + h], fill=fill)
+    elif kind == "ring":
+        d.ellipse([x - h, y - h, x + h, y + h], outline=fill, width=max(1, size // 4))
+    elif kind == "square":
+        d.rectangle([x - h + 0.5, y - h + 0.5, x + h - 0.5, y + h - 0.5], fill=fill)
+    elif kind == "diamond":
+        d.polygon(
+            [(x, y - h - 0.5), (x + h + 0.5, y), (x, y + h + 0.5), (x - h - 0.5, y)], fill=fill
+        )
+    elif kind == "star":
+        outer, inner = h + 1, (h + 1) * 0.45
+        pts = []
+        for i in range(10):
+            a = math.pi / 2 + i * math.pi / 5
+            rad = outer if i % 2 == 0 else inner
+            pts.append((x + rad * math.cos(a), y - rad * math.sin(a)))
+        d.polygon(pts, fill=fill)
+    elif kind == "finger":
+        # a pointing hand: a tall index finger rising from a rounded palm, knuckles stepped
+        fw = max(2, round(size * 0.3))
+        fx = x - h + fw / 2
+        top, mid, base = y - round(size * 1.0), y - round(size * 0.15), y + round(size * 0.7)
+        d.rounded_rectangle([fx - fw / 2, top, fx + fw / 2, mid + 1], radius=fw / 2, fill=fill)
+        d.rounded_rectangle([x - h, mid, x + h, base], radius=max(1, size // 3), fill=fill)
+        d.rounded_rectangle(
+            [fx + fw / 2, mid - round(size * 0.2), x + h, mid + 1], radius=1, fill=fill
+        )
+
+
+def tap_room() -> int:
+    """Pixels at a card's right edge the tap mark takes, so labels and status dots keep clear."""
+    t = _active
+    return 0 if t.tap_mark == "none" else t.tap_size + 3
+
+
+def tap_mark(d: ImageDraw.ImageDraw, right: int) -> None:
+    """The theme's tap mark in the top-right corner of a card ending at right: it says a tap
+    opens something."""
+    t = _active
+    if t.tap_mark == "none":
+        return
+    x = right - 4 - (t.tap_size + 1) // 2
+    y = t.top + max(9, 4 + (t.tap_size + 1) // 2)
+    fill = t.tap_colour if t.tap_colour is not None else t.accent
+    if callable(t.tap_mark):
+        t.tap_mark(d, x, y, t.tap_size, fill)
+    else:
+        mark_shape(d, t.tap_mark, x, y, t.tap_size, fill)
+
+
 def split_unit(value: str) -> tuple[str, str]:
     """'95%' -> ('95', '%'); units draw smaller and dimmer than their number. A unit splits
     off only after a digit, optionally with a space between."""
@@ -245,20 +300,30 @@ def slots(x0: int, x1: int, sizes: list[float | int]) -> list[tuple[int, int]]:
     return out
 
 
-def tile(d: ImageDraw.ImageDraw, left: int, right: int, t: Tile, dim: bool = False) -> None:
-    """One stat card: label, value and unit, a status dot, and a meter when it has one."""
+def tile(
+    d: ImageDraw.ImageDraw,
+    left: int,
+    right: int,
+    t: Tile,
+    dim: bool = False,
+    tappable: bool = False,
+) -> None:
+    """One stat card: label, value and unit, a status dot, and a meter when it has one.
+    tappable leaves the top-right corner for the tap mark (a Tab draws it), and moves the
+    status dot just left of it."""
     th = _active
     card(d, left, right)
     pad = 7
     inner = right - left - 2 * pad
     has_dot = t.tone in STATUS
+    room = tap_room() if tappable else 0
     label, lsize = clip(
-        d, t.label.upper(), th.label_size, inner - (10 if has_dot else 0), least=8,
+        d, t.label.upper(), th.label_size, inner - (10 if has_dot else 0) - room, least=8,
         style=th.label_style,
     )  # fmt: skip
     d.text((left + pad, th.top + 4), label, font=label_font(lsize), fill=th.dim)
     if has_dot:
-        status_dot(d, right - pad - 1, th.top + 9, t.tone)
+        status_dot(d, right - pad - 1 - room, th.top + 9, t.tone)
     number, unit = split_unit(t.value)
     value_ink = th.dim if dim or t.tone == "dim" or t.value == "--" else th.text
     uf = font(th.unit_size, style=th.label_style)
