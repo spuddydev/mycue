@@ -7,7 +7,7 @@
 | Device | Corsair iCUE Nexus companion touchscreen |
 | USB IDs | vendor `0x1B1C` (Corsair), product `0x1B8E` |
 | HID usage page | 12 (the interface mycue opens) |
-| Screen | 640 x 48 pixels, RGBA |
+| Screen | 640 x 48 pixels, BGRA on the wire (mycue takes RGBA and swaps) |
 | Touch | one finger, x position only (no y) |
 | Bus | USB high speed: about 0.29 ms per 1024-byte write |
 
@@ -42,7 +42,8 @@ The pure parts can be tested without hardware: `frame_packets(rgba)`, `parse_tou
 
 Ported from [NexusTool](https://github.com/willneedit/NexusTool) (MIT).
 
-**Frames.** A frame is 122,880 bytes of RGBA, sent as output reports of 1024 bytes, each an
+**Frames.** A frame is 122,880 bytes of BGRA (blue first: `show` swaps red and blue in the
+RGBA it is given), sent as output reports of 1024 bytes, each an
 8-byte header followed by up to 1016 bytes of pixels, zero-padded. That makes 121 reports, the
 last carrying 960 bytes.
 

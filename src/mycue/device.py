@@ -32,8 +32,16 @@ class NexusNotFound(RuntimeError):
     pass
 
 
+def to_bgra(rgba: bytes) -> bytes:
+    """Swap red and blue: the Nexus takes pixels blue first (red sent as RGBA shows blue)."""
+    out = bytearray(rgba)
+    out[0::4], out[2::4] = rgba[2::4], rgba[0::4]
+    return bytes(out)
+
+
 def frame_packets(rgba: bytes) -> Iterator[bytes]:
-    """Split a 640x48 RGBA frame into the 1024-byte output reports the Nexus expects."""
+    """Split a 640x48 frame, already in the device's BGRA order, into the 1024-byte output
+    reports the Nexus expects."""
     if len(rgba) != FRAME_BYTES:
         raise ValueError(f"frame must be {FRAME_BYTES} bytes, got {len(rgba)}")
     offset = 0
@@ -162,7 +170,8 @@ class Nexus:
         self._dev.send_feature_report(bytes([3, 15]))
 
     def show(self, rgba: bytes) -> None:
-        for packet in frame_packets(rgba):
+        """Show a 640x48 RGBA frame. It is sent as BGRA, the order the device takes."""
+        for packet in frame_packets(to_bgra(rgba)):
             if self._dev.write(packet) < 0:
                 raise OSError("write to Nexus failed (unplugged?)")
 
