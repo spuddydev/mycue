@@ -40,6 +40,8 @@ All notable changes to this project are documented here. The format follows
 
 - The issues count no longer greys out when a source its checks read goes stale; it reports
   staleness itself. `StatWidget(track=False)` does the same for other summary cards.
+- Every stock tap mark fills the same `tap_size` box as the dot. The star, diamond and
+  finger were drawn larger, the finger nearly twice as tall.
 - The tap mark's dot and ring are `tap_size` pixels across; the default dot was a pixel
   wider than a status dot.
 - A tap in the gap between cards, or past the last one, goes to the nearest card instead of
