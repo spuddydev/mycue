@@ -58,7 +58,7 @@ called outside a `with ui.tab(...)` block.
 | `meter` | `True`: a bar for `(value - lo) / (hi - lo)`. A function: its return value is the fraction |
 | `tone` | `"good"`, `"warn"` or `"bad"` for a status dot, `"dim"` to grey the value; or a function returning one |
 | `warn`, `bad` | thresholds that set the dot from the value when `tone` is None. If `bad < warn`, lower is worse |
-| `source` | greys the card while stale; defaults to the tab's source |
+| `source` | greys the card while stale, as does any source the card's functions read; defaults to the tab's source |
 | `size` | a float share of the row, or an int width in pixels |
 | `visible` | a function; the card hides while false |
 | `tap` | a Page, Popup or function returning one |

@@ -61,7 +61,7 @@ does (tappable only with a `tap`).
 
 | Stock widget | Is |
 | --- | --- |
-| `StatWidget(read, source=None, visible=None, tap=None, size=1.0, clocked=False)` | `read()` returns a `Tile`; with `clocked`, `read(now)`. Greys out while `source.stale()` |
+| `StatWidget(read, source=None, visible=None, tap=None, size=1.0, clocked=False)` | `read()` returns a `Tile`; with `clocked`, `read(now)`. Greys out while `source`, or any source whose `.value` `read` touches, is stale |
 | `ClockWidget(size=92, fmt="%H:%M", px=None)` | the time |
 | `MessageWidget(text, tone="dim")` | `text()` on a card |
 
