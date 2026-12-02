@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Frames are sent as BGRA, the order the Nexus takes. Red and blue were swapped on the device.
+
 ## [0.1.0]
 
 First release.

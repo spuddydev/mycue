@@ -8,6 +8,7 @@ from mycue.device import (
     classify,
     frame_packets,
     parse_touch,
+    to_bgra,
 )
 
 
@@ -112,3 +113,10 @@ def test_tracker_drag():
     assert t.drag == 60
     t.feed(TouchReport(False, 0))
     assert t.drag is None
+
+
+def test_show_sends_blue_first():
+    assert to_bgra(bytes([1, 2, 3, 4, 5, 6, 7, 8])) == bytes([3, 2, 1, 4, 7, 6, 5, 8])
+    dev = FakeDev()
+    Nexus(dev).show(bytes([255, 0, 0, 255]) * (FRAME_BYTES // 4))
+    assert dev.writes[0][8:16] == bytes([0, 0, 255, 255]) * 2  # red, sent as B, G, R, A
