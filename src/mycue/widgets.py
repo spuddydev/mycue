@@ -36,8 +36,14 @@ class Widget:
     def draw(self, d: ImageDraw.ImageDraw, left: int, right: int, now: float) -> None:
         raise NotImplementedError
 
+    @property
+    def tappable(self) -> bool:
+        """True when tapping this card opens something. By default, whether a subclass
+        overrides tap(); override this when that depends on state."""
+        return type(self).tap is not Widget.tap
+
     def tap(self, x: int, now: float = 0.0) -> Page | None:
-        """A popup to open when this card is tapped, or None to let the tab decide."""
+        """A popup to open when this card is tapped, or None."""
         return None
 
 
@@ -59,6 +65,10 @@ class StatWidget(Widget):
     def draw(self, d, left, right, now):
         stale = self.source.stale() if self.source is not None else False
         r.tile(d, left, right, self.read(), dim=stale)
+
+    @property
+    def tappable(self) -> bool:
+        return self._tap is not None
 
     def tap(self, x, now=0.0):
         return self._tap() if self._tap else None

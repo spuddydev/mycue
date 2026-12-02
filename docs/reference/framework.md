@@ -43,8 +43,10 @@ The base of everything shown full screen. Override any of these:
 
 `Tab(name, widgets=None, head=None, sub="", message=None, visible=None, tap=None, home_after=None)`
 
-A header card and a row of widgets. It lays out its visible widgets by `size` and sends a tap
-to the widget under the finger, or to `tap()` when that widget does not take it. `head(now)`
+A header card and a row of widgets. It lays out its visible widgets by `size`. When any of
+them is tappable, a tap goes to the card under the finger (in a gap or past an edge, the
+nearest card) and does nothing on a card that isn't tappable or on the header. When none is,
+`tap()` takes a tap anywhere. `hit(x)` returns the widget a tap at x means. `head(now)`
 returns `(name, sub, tone)`. `message()` returns `(text, tone)` to replace the widgets, or
 None. `add(widget)` appends a widget. With `home_after`, the tab is home (see
 [Display](display.md)).
@@ -53,7 +55,9 @@ None. `add(widget)` appends a widget. With `home_after`, the tab is home (see
 
 The base of one card. `size` is a float share of the row (default 1.0) or an int width in
 pixels, gap included. Override `draw(d, left, right, now)`, `visible()` and
-`tap(x, now) -> Page | None`.
+`tap(x, now) -> Page | None`. `tappable` is True when a tap opens something: by default,
+when the subclass overrides `tap`. Override it when that depends on state, as `StatWidget`
+does (tappable only with a `tap`).
 
 | Stock widget | Is |
 | --- | --- |
