@@ -63,4 +63,5 @@ def issues_widget(issues: Issues) -> StatWidget:
         n = len(issues.rows())
         return r.Tile("ISSUES", str(n), tone="bad") if n else r.Tile("ISSUES", "none", tone="good")
 
-    return StatWidget(read, tap=lambda: IssuesLog(issues))
+    # the count says what is stale itself, so its sources going quiet must not grey it
+    return StatWidget(read, tap=lambda: IssuesLog(issues), track=False)
