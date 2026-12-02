@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import subprocess
 import threading
 import time
 from collections.abc import Callable
@@ -37,7 +36,7 @@ class Poller[T]:
             self.error = None
         except Exception as e:  # noqa: BLE001 - any failure just marks the data stale
             self.error = f"{type(e).__name__}: {e}"
-            expected = isinstance(e, (OSError, TimeoutError, ValueError, subprocess.TimeoutExpired))
+            expected = isinstance(e, (OSError, TimeoutError, ValueError))
             log.warning("%s poll failed: %s", self.name, self.error, exc_info=not expected)
 
     def wait(self) -> float:

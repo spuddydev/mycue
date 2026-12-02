@@ -39,17 +39,3 @@ def test_poller_waits_retry_while_failing():
     assert p.wait() == 10
     p.poll_once()
     assert p.wait() == 600
-
-
-def test_a_subprocess_timeout_is_one_log_line(caplog):
-    import subprocess
-
-    from mycue.poll import Poller
-
-    def slow():
-        raise subprocess.TimeoutExpired(["ssh"], 20)
-
-    p = Poller("host", slow, 10)
-    p.poll_once()
-    (rec,) = caplog.records
-    assert "timed out" in rec.getMessage() and not rec.exc_info
