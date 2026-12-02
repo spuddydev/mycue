@@ -52,4 +52,4 @@ def test_a_subprocess_timeout_is_one_log_line(caplog):
     p = Poller("host", slow, 10)
     p.poll_once()
     (rec,) = caplog.records
-    assert "timed out" in rec.getMessage() and rec.exc_info is None
+    assert "timed out" in rec.getMessage() and not rec.exc_info
