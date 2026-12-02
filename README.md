@@ -7,7 +7,7 @@ glanceable display on it in a few lines.**
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/spuddydev/mycue/blob/main/LICENSE)
 ![Status: alpha](https://img.shields.io/badge/status-alpha-orange)
 
-![Six screens drawn by mycue: a home tab with a clock and issue count, server stats with meters, a website check, a custom widget, the light theme, and an alert banner](docs/images/screens.png)
+![Two screens drawn by mycue: a home tab with a clock and issue count, and a website check](docs/images/screens.png)
 
 ```python
 import mycue as mc
