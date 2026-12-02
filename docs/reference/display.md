@@ -103,7 +103,7 @@ Texts starting with `tag` lose it, since the row shows it already.
 
 | Method | Does |
 | --- | --- |
-| `run() -> int` | starts sources, opens the Nexus and shows the app until it is unplugged. Returns 0, or 2 with no device. Sets up `logging` at INFO |
+| `run(exit=False) -> int` | starts sources, opens the Nexus and shows the app until it is unplugged. Returns 0, or 2 with no device. With `exit=True` it leaves the process with that status instead, without waiting on source threads. Sets up `logging` at INFO |
 | `preview(path=None, scale=2) -> Image` | renders every tab, stacked, without the device. Polls sources once if they have no value. Saves to `path` if given |
 | `frame(drag=None) -> bytes` | the screen now, 640x48 RGBA |
 | `image() -> Image` | the same as a Pillow image |

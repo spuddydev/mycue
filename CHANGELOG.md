@@ -15,6 +15,9 @@ All notable changes to this project are documented here. The format follows
   star, finger, none, or a function), `tap_colour` and `tap_size`. It defaults to an accent
   dot.
 
+- `Display.run(exit=True)` and `mycue.run.exit_now()` leave the process at once when the
+  Nexus goes away, without waiting on source threads.
+
 ### Changed
 
 - Taps on a tab with tappable cards go only to those cards; a tap on a plain card or the

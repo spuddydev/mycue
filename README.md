@@ -144,7 +144,7 @@ The rule file is in the [repository](https://github.com/spuddydev/mycue/blob/mai
        ui.stat("FREE", lambda: d.value["free_gb"], fmt="{:.0f}", unit=" GB", warn=50, bad=10)
 
    ui.issue("disk", lambda: ["under 10 GB free"] if d.value["free_gb"] < 10 else [])
-   ui.run()
+   ui.run(exit=True)
    ```
 
 4. **Run it:** `python app.py`. Swipe between the tabs. The screen returns home after 30 s.

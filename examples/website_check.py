@@ -41,4 +41,4 @@ def build() -> mc.Display:
 
 
 if __name__ == "__main__":
-    raise SystemExit(build().run())
+    build().run(exit=True)

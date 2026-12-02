@@ -413,14 +413,19 @@ class Display:
         for s in self.sources:
             s.stop()
 
-    def run(self) -> int:
+    def run(self, exit: bool = False) -> int:
         """Start the sources and show the app on the Nexus until it is unplugged. Returns an
-        exit status: 0 when it ran, 2 when no Nexus is connected."""
-        from mycue.run import serve
+        exit status: 0 when it ran, 2 when no Nexus is connected. exit=True leaves the process
+        with that status instead, at once, without waiting on source threads (see
+        mycue.run.exit_now): the way to end a script that runs only for the display."""
+        from mycue.run import exit_now, serve
 
         logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
         self.start()
         try:
-            return serve(self.app, brightness=self.brightness, calibration=self.calibration)
+            status = serve(self.app, brightness=self.brightness, calibration=self.calibration)
         finally:
             self.stop()
+        if exit:
+            exit_now(status)
+        return status
