@@ -12,3 +12,5 @@ whose licenses are kept in `licenses/`.
 - What was used: the iCUE Nexus HID protocol in `src/mycue/device.py`. That covers the device
   IDs and usage page, the frame report layout, the brightness, blank and animation feature
   reports, the firmware query, and the touch report format.
+- `udev/99-icuenexus.rules` is NexusTool's udev rule (`_etc_udev_rules.d/99-icuenexus.rules`),
+  unchanged.

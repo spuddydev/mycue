@@ -1,0 +1,61 @@
+# Theme reference
+
+`mycue.Theme` is a frozen dataclass. Construct it with keyword arguments. Use
+`Theme.dark(**changes)` or `Theme.light(**changes)` for a preset, and `theme.replace(**changes)`
+for a copy with changes. Colours accept `"#rrggbb"`, `"#rgb"` or `(r, g, b)` and are stored as
+tuples. Font paths expand `~`.
+
+| Field | Default | Notes |
+| --- | --- | --- |
+| `bg` | `#000000` | surface |
+| `panel` | `#14161b` | cards |
+| `text` | `#efefef` | values and titles |
+| `dim` | `#8c8e96` | labels, units, stale values |
+| `faint` | `#50525a` | inactive page dots |
+| `accent` | `#338ced` | headers, meters |
+| `good` | `#0aac23` | status |
+| `warn` | `#e2980a` | status, meters from meter_warn |
+| `bad` | `#eb6263` | status, meters from meter_bad, alerts |
+| `font` | `None` | labels, titles, text |
+| `mono_font` | `None` | log figures |
+| `value_font` | `None` | the big numbers; the font when None |
+| `value_style` | `'Condensed Semibold'` | variable-font style for values |
+| `label_style` | `'Semibold'` | labels, units, page hints |
+| `title_style` | `'Semibold'` | header titles, banner text |
+| `text_style` | `'Medium'` | sub lines, messages, log rows |
+| `title_size` | `16` | header title |
+| `sub_size` | `10` | header sub line |
+| `label_size` | `9` | card labels |
+| `value_size` | `21` | card values |
+| `unit_size` | `11` | units after values |
+| `message_size` | `14` | one-line messages |
+| `row_size` | `11` | log rows |
+| `clock_size` | `32` | the clock |
+| `margin` | `3` | around the edge of the screen |
+| `gap` | `4` | between cards |
+| `radius` | `6` | card corners |
+| `title_width` | `66` | the header card, gap included; 0 for none |
+| `meter_height` | `3` | bar thickness |
+| `meter_warn` | `0.75` | meter turns warn at this fraction |
+| `meter_bad` | `0.9` | meter turns bad at this fraction |
+| `units` | `('%', '°C', '°F', 'ms', 'KB', 'MB', 'GB', 'TB')` | suffixes drawn smaller after a number |
+| `slide_frames` | `5` | frames a swipe's slide takes |
+| `fade_frames` | `4` | frames each half of a fade takes |
+
+`font`, `mono_font` and `value_font` are None by default, which means the system font. The
+`*_style` fields name an instance of a variable font. Sizes are the largest the text may be,
+and text shrinks to fit its card.
+
+Properties: `tones` (a dict from tone name to colour), `top` and `bottom` (the y range cards
+fill).
+
+Light preset colours: bg `#eceef2`, panel `#ffffff`, text `#14161b`, dim `#60646e`, faint
+`#bec2ca`, accent `#146ed2`, good `#0e8c28`, warn `#c47800`, bad `#d23232`.
+
+## The active theme
+
+Drawing reads the active theme: `mycue.render.theme()`. An App makes its own theme active only
+while it draws a frame or handles a gesture, so code in `draw` methods should call
+`render.theme()`, not hold a theme of its own. Outside an App, `render.use(theme)` sets it and
+`with render.using(theme):` sets it for a block.
+
