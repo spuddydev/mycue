@@ -1,7 +1,7 @@
 """mycue: drive the Corsair iCUE Nexus touchscreen from Python, and build glanceable apps on it."""
 
 from mycue.app import CLOSE, App, Banner, Page
-from mycue.device import Gesture, Nexus, NexusNotFound, Touch
+from mycue.device import Calibration, Gesture, Nexus, NexusNotFound, Touch
 from mycue.display import Display, Log
 from mycue.issues import Issues, IssuesLog, issues_widget
 from mycue.logpage import Row, ScrollLog
@@ -16,6 +16,7 @@ from mycue.widgets import ClockWidget, MessageWidget, StatWidget, Widget
 __version__ = "0.1.0"
 
 __all__ = [
+    "Calibration",
     "CLOSE",
     "App",
     "Banner",

@@ -25,6 +25,10 @@ less, a swipe if it moved 50 px or more, and "jitter" in between, which is ignor
 finger is down, the travel so far is the *drag*, which the app uses to pull the next page in
 under your finger.
 
+The panel's x is offset and slightly stretched against the screen's, so every position is
+corrected first with a [Calibration](../reference/device.md#calibration): by default
+`screen = (raw + 19.75) / 1.026`, measured by tapping marked lines.
+
 On macOS hidapi keeps a short input queue and drops the oldest reports when it fills. Reading
 one report per loop therefore loses the lift that ends a swipe. `Nexus.poll` drains every
 queued report each time. hidapi's Python binding blocks on a read timeout of 0, so the drain

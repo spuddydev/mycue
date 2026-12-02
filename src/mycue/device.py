@@ -10,7 +10,8 @@ device class so they can be tested without hardware.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import math
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 import hid
@@ -71,6 +72,53 @@ def parse_touch(report: bytes) -> TouchReport | None:
 
 
 @dataclass(frozen=True)
+class Calibration:
+    """How the touch panel's x maps to the screen's: reported = scale * screen + offset.
+
+    The panel does not line up with the pixels. On the Nexus this was measured on, tapping
+    marked lines gave reported = 1.026 * screen - 19.75, with about 6 px of scatter (the
+    finger): the left half read up to 20 px short, and the leftmost ~20 px barely register.
+    That is the default. Units may differ: `mycue calibrate` measures yours.
+    """
+
+    scale: float = 1.026
+    offset: float = -19.75
+
+    def __post_init__(self) -> None:
+        if self.scale <= 0:
+            raise ValueError("scale must be positive")
+
+    @classmethod
+    def identity(cls) -> Calibration:
+        """No correction: gestures report the panel's own x."""
+        return cls(1.0, 0.0)
+
+    @classmethod
+    def fit(cls, pairs: Iterable[tuple[float, float]]) -> Calibration:
+        """The least-squares fit to (screen x, reported x) pairs from taps on known spots."""
+        pts = list(pairs)
+        n = len(pts)
+        if len({s for s, _ in pts}) < 2:
+            raise ValueError("need taps on at least two different spots")
+        ms = sum(s for s, _ in pts) / n
+        mr = sum(rx for _, rx in pts) / n
+        var = sum((s - ms) ** 2 for s, _ in pts)
+        scale = sum((s - ms) * (rx - mr) for s, rx in pts) / var
+        if scale <= 0:
+            raise ValueError("taps do not increase left to right; try again")
+        return cls(round(scale, 4), round(mr - scale * ms, 2))
+
+    def rms(self, pairs: Iterable[tuple[float, float]]) -> float:
+        """The root-mean-square miss, in panel pixels, of this calibration over the pairs."""
+        pts = list(pairs)
+        return math.sqrt(sum((self.scale * s + self.offset - rx) ** 2 for s, rx in pts) / len(pts))
+
+    def screen_x(self, raw: int) -> int:
+        """Where on the screen a touch at panel x raw is."""
+        return max(0, min(WIDTH - 1, round((raw - self.offset) / self.scale)))
+
+
+@dataclass(frozen=True)
 class Gesture:
     kind: str  # "tap", "jitter", "swipe_left", "swipe_right"
     x: int
@@ -97,9 +145,11 @@ class Touch:
 
 
 class GestureTracker:
-    """Feeds touch reports in, emits a gesture when a finger lifts."""
+    """Feeds touch reports in, emits a gesture when a finger lifts. Positions are screen x,
+    corrected from the panel's by calibration."""
 
-    def __init__(self) -> None:
+    def __init__(self, calibration: Calibration | None = None) -> None:
+        self.calibration = calibration or Calibration()
         self._first: int | None = None
         self._last: int | None = None
 
@@ -111,9 +161,10 @@ class GestureTracker:
 
     def feed(self, t: TouchReport) -> Gesture | None:
         if t.down:
+            x = self.calibration.screen_x(t.x)
             if self._first is None:
-                self._first = t.x
-            self._last = t.x
+                self._first = x
+            self._last = x
             return None
         if self._first is None:
             return None
@@ -123,21 +174,30 @@ class GestureTracker:
 
 
 class Nexus:
-    def __init__(self, dev) -> None:
+    def __init__(self, dev, calibration: Calibration | None = None) -> None:
         self._dev = dev
-        self._tracker = GestureTracker()
+        self._tracker = GestureTracker(calibration)
+
+    @property
+    def calibration(self) -> Calibration:
+        """How touch x is corrected to screen x. Settable."""
+        return self._tracker.calibration
+
+    @calibration.setter
+    def calibration(self, value: Calibration) -> None:
+        self._tracker.calibration = value
 
     @staticmethod
     def connected() -> bool:
         return any(i["usage_page"] == USAGE_PAGE for i in hid.enumerate(VENDOR_ID, PRODUCT_ID))
 
     @classmethod
-    def open(cls) -> Nexus:
+    def open(cls, calibration: Calibration | None = None) -> Nexus:
         for info in hid.enumerate(VENDOR_ID, PRODUCT_ID):
             if info["usage_page"] == USAGE_PAGE:
                 dev = hid.device()
                 dev.open_path(info["path"])
-                return cls(dev)
+                return cls(dev, calibration)
         raise NexusNotFound("iCUE Nexus not connected")
 
     def close(self) -> None:
