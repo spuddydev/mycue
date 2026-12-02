@@ -1,0 +1,75 @@
+# Popups, alerts and issues
+
+## Tap to open a log
+
+```python
+events = []  # filled by your code
+
+ui.stat("EVENTS", lambda: len(events), tap=ui.log("events", lambda: events))
+```
+
+A row can be a string, `(tag, text)`, `(tag, text, tone)` or a `Row(tag, tone, text, right)`.
+The log scrolls itself one row at a time. A swipe moves a screen of rows and pauses the
+scrolling for 15 seconds. A double tap closes it, and so do 30 seconds untouched.
+
+`ui.log(name, rows, empty="all quiet", empty_tone="good", problem=lambda: ...)` sets the
+empty text and its tone. `problem` returns text explaining why there are no rows at all,
+shown in amber.
+
+A tab can open something too: `ui.tab("nas", tap=...)` handles taps that land on no card.
+
+## Popups with tabs of their own
+
+For more than a log, return a `Popup` from `tap`. It holds one or more tabs, and a swipe moves
+between them:
+
+```python
+detail = mc.Tab("cpu", [mc.StatWidget(lambda: mc.Tile("USER", "12%")), ...])
+ui.stat(
+    "CPU",
+    cpu,
+    tap=lambda: mc.Popup(
+        detail, other_tab, exits={"swipe_back", "idle"}, idle=20, transition="fade"
+    ),
+)
+```
+
+`exits` is any of:
+
+- `"double_tap"`: two taps close it; the first shows "tap again".
+- `"idle"`: closes after `idle` seconds untouched.
+- `"swipe_back"`: swiping right from its first tab closes it.
+
+`relevant=lambda: ...` closes the popup as soon as it returns False. `transition` is `"cut"`
+or `"fade"`. A popup never opens another popup.
+
+## Alerts
+
+```python
+ui.alert("Disk almost full", when=lambda: free() < 5, sub="under 5 GB", tone="bad")
+```
+
+While `when()` is true, a banner covers the screen. A tap hides it. So does `banner_timeout`
+(60 s, a `Display` argument; None waits for the tap). After that it stays hidden until it
+stops holding, or until its text (or `key=`) changes. When several alerts hold, the first one
+added wins.
+
+## Issues
+
+Issues are a list of things that need a look, gathered from anywhere and counted on one card:
+
+```python
+ui.issue("nas", lambda: [f"{d} degraded" for d in degraded_disks()])
+ui.issue("ci", failing_builds, when=lambda: not ci.stale())
+
+with ui.tab("home", home=True):
+    ui.clock()
+    ui.issues()  # "none" with a green dot, or the count in red; a tap lists them
+```
+
+A function that raises becomes an issue itself ("could not check: ...").
+
+## Coming home
+
+`ui.tab("home", home=True)` makes that tab home. After `home_after` seconds (30, a `Display`
+argument) without a touch anywhere else, popups included, the screen fades back to it.
