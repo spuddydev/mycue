@@ -1,0 +1,38 @@
+from mycue.app import App, ClockPage
+from mycue.device import Nexus
+from mycue.run import run
+
+
+class Dev:
+    def __init__(self, fail_read=False):
+        self.writes, self.fail_read = 0, fail_read
+
+    def write(self, data):
+        self.writes += 1
+        return len(data)
+
+    def read(self, size, timeout):
+        if self.fail_read:
+            raise OSError("read error")
+        return []
+
+    def close(self):
+        pass
+
+
+def test_run_exits_on_read_error():
+    dev = Dev(fail_read=True)
+    run(Nexus(dev), App([ClockPage()]))
+    assert dev.writes == 0  # the failed read ends it before anything is drawn
+
+
+def test_run_exits_when_unplugged(monkeypatch):
+    monkeypatch.setattr(Nexus, "connected", staticmethod(lambda: False))
+    run(Nexus(Dev()), App([ClockPage()]), check_every=0)
+
+
+def test_run_pushes_first_frame_then_exits(monkeypatch):
+    monkeypatch.setattr(Nexus, "connected", staticmethod(lambda: False))
+    dev = Dev()
+    run(Nexus(dev), App([ClockPage()]), check_every=0)
+    assert dev.writes > 0
