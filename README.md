@@ -14,17 +14,22 @@ glanceable display on it in a few lines.**
 import mycue as mc
 
 ui = mc.Display()
-nas = ui.source("nas", fetch_nas, every=10)  # your function, polled on its own thread
+
+
+@ui.every(10)  # runs on its own thread; nas() returns the latest result at once
+def nas():
+    return fetch_nas()
+
 
 with ui.tab("home", home=True):
     ui.clock()
     ui.issues()
 
 with ui.tab("nas", "homelab", source=nas):
-    ui.stat("CPU", lambda: nas.value["cpu"], fmt="{:.0%}", meter=True)
-    ui.stat("TEMP", lambda: nas.value["temp"], unit="°C", warn=70, bad=85)
+    ui.stat("CPU", lambda: nas()["cpu"], fmt="{:.0%}", meter=True)
+    ui.stat("TEMP", lambda: nas()["temp"], unit="°C", warn=70, bad=85)
 
-ui.alert("Backup failed", when=lambda: not nas.value["backup_ok"])
+ui.alert("Backup failed", when=lambda: not nas()["backup_ok"])
 ui.run()
 ```
 
@@ -128,22 +133,21 @@ The rule file is in the [repository](https://github.com/spuddydev/mycue/blob/mai
    ui = mc.Display()
 
 
+   @ui.every(30)
    def disk():
        u = shutil.disk_usage("/")
        return {"used": u.used / u.total, "free_gb": u.free / 1e9}
 
 
-   d = ui.source("disk", disk, every=30)
-
    with ui.tab("home", home=True):
        ui.clock()
        ui.issues()
 
-   with ui.tab("disk", source=d):
-       ui.stat("USED", lambda: d.value["used"], fmt="{:.0%}", meter=True)
-       ui.stat("FREE", lambda: d.value["free_gb"], fmt="{:.0f}", unit=" GB", warn=50, bad=10)
+   with ui.tab("disk", source=disk):
+       ui.stat("USED", lambda: disk()["used"], fmt="{:.0%}", meter=True)
+       ui.stat("FREE", lambda: disk()["free_gb"], fmt="{:.0f}", unit=" GB", warn=50, bad=10)
 
-   ui.issue("disk", lambda: ["under 10 GB free"] if d.value["free_gb"] < 10 else [])
+   ui.issue("disk", lambda: ["under 10 GB free"] if disk()["free_gb"] < 10 else [])
    ui.run(exit=True)
    ```
 

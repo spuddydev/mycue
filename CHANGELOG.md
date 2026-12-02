@@ -21,6 +21,9 @@ All notable changes to this project are documented here. The format follows
 - `clocked=True` on `Display.stat` and `StatWidget` passes the frame's time to the value,
   tone and meter functions, so a card can count down between polls.
 
+- `@ui.every(seconds)` makes a function a source: it is fetched on its own thread, and
+  calling it returns the latest value. A `Poller` is callable for the same.
+
 ### Changed
 
 - A stat card greys out while any source it reads is stale, found by noting which sources'

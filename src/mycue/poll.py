@@ -64,6 +64,11 @@ class Poller[T]:
     def value(self, v: T | None) -> None:
         self._value = v
 
+    def __call__(self) -> T | None:
+        """The latest value, as .value: a source made with @ui.every reads like the function
+        it wraps."""
+        return self.value
+
     def poll_once(self) -> None:
         try:
             self.value = self.fetch()

@@ -102,6 +102,7 @@ read them. `issues_widget(issues)` is the counting card, and `IssuesLog(issues)`
 | `start()` / `stop()` | the background thread (a daemon thread) |
 | `poll_once()` | fetch now, on this thread |
 | `value`, `at`, `error` | the last good value, when it came (epoch seconds), and the last error or None |
+| `poller()` | the same as `.value`, so a source reads like the function it wraps |
 | `stale(now=None)` | no value yet, or none for `interval * 3 + 10` seconds |
 | `wait()` | seconds until the next poll: `interval`, or `retry` while failing |
 
