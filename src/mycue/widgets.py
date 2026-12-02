@@ -67,14 +67,16 @@ class StatWidget(Widget):
 class ClockWidget(Widget):
     """The time, large, on its own card."""
 
-    def __init__(self, size: int = 92, fmt: str = "%H:%M", px: int = 32) -> None:
+    def __init__(self, size: int = 92, fmt: str = "%H:%M", px: int | None = None) -> None:
         self.size, self.fmt, self.px = size, fmt, px
 
     def draw(self, d, left, right, now):
         r.card(d, left, right)
         text = datetime.fromtimestamp(now).strftime(self.fmt)
-        d.text(((left + right) // 2, r.TOP + 21), text, font=r.value_font(self.px),
-               fill=r.TEXT, anchor="mm")  # fmt: skip
+        t = r.theme()
+        px = self.px or t.clock_size
+        d.text(((left + right) // 2, (t.top + t.bottom) // 2 + 1), text, font=r.value_font(px),
+               fill=t.text, anchor="mm")  # fmt: skip
 
 
 class MessageWidget(Widget):

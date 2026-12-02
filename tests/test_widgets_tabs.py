@@ -9,12 +9,14 @@ def test_slots_equal_fixed_and_weighted():
     eq = r.slots(66, 637, [1.0, 1.0, 1.0])
     assert eq[0][0] == 66 and eq[-1][1] == 637
     gaps = [b[0] - a[1] for a, b in zip(eq, eq[1:], strict=False)]
-    assert all(g in (r.GAP, r.GAP + 1) for g in gaps)  # rounding moves a gap by a pixel at most
+    assert all(
+        g in (r.theme().gap, r.theme().gap + 1) for g in gaps
+    )  # rounding moves a gap by a pixel at most
     mixed = r.slots(66, 637, [92, 1.0, 2.0])
-    assert mixed[0] == (66, 66 + 92 - r.GAP)
+    assert mixed[0] == (66, 66 + 92 - r.theme().gap)
     w1 = mixed[1][1] - mixed[1][0]
     w2 = mixed[2][1] - mixed[2][0]
-    assert abs((w2 + r.GAP) - 2 * (w1 + r.GAP)) <= 1 and mixed[2][1] == 637
+    assert abs((w2 + r.theme().gap) - 2 * (w1 + r.theme().gap)) <= 1 and mixed[2][1] == 637
 
 
 class Spy(Widget):

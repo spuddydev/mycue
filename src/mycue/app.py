@@ -10,11 +10,10 @@ from PIL import Image, ImageDraw
 
 from mycue import render as r
 from mycue.device import Gesture
+from mycue.theme import Theme
 
 CLOSE = object()  # returned from a pop-up page's tap to close it
-BANNER_S = 60.0  # a banner hides itself after this long, as if tapped
-SLIDE_FRAMES = 5  # frames a released swipe takes to finish sliding; each one is shown
-FADE_FRAMES = 4  # frames each half of a fade takes, out to black and then in; each one is shown
+BANNER_S = 60.0  # a banner hides itself after this long, as if tapped (App's default)
 TRANSITIONS = ("cut", "fade")  # how a popup opens, closes and changes tab
 
 
@@ -57,25 +56,26 @@ class Banner:
     def draw(self, img: Image.Image, d: ImageDraw.ImageDraw, now: float) -> None:
         """A dark card tinted toward the alert's colour, a stripe and badge in full colour,
         and the words in text inks: urgent without a wall of saturated red."""
-        colour = r.TONES[self.tone]
-        x0, x1 = r.MARGIN, r.WIDTH - r.MARGIN
-        r.card(d, x0, x1, fill=r.mix(r.PANEL, colour, 0.18))
-        d.rounded_rectangle([x0, r.TOP, x0 + 5, r.BOTTOM], radius=3, fill=colour)
-        cx, cy = x0 + 26, (r.TOP + r.BOTTOM) // 2
+        t = r.theme()
+        colour = r.ink(self.tone)
+        x0, x1 = t.margin, r.WIDTH - t.margin
+        r.card(d, x0, x1, fill=r.mix(t.panel, colour, 0.18))
+        d.rounded_rectangle([x0, t.top, x0 + 5, t.bottom], radius=3, fill=colour)
+        cx, cy = x0 + 26, (t.top + t.bottom) // 2
         d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], fill=colour)
         bang = r.font(17, style="Bold")
-        d.text((cx, cy), "!", font=bang, fill=r.BG, anchor="mm")
+        d.text((cx, cy), "!", font=bang, fill=t.bg, anchor="mm")
         tx = cx + 20
         width = x1 - tx - 60
-        size = r.fit(d, self.text, 22, width, style="Semibold")
-        d.text((tx, r.TOP + (2 if self.sub else 9)), self.text, font=r.font(size, style="Semibold"),
-               fill=r.TEXT)  # fmt: skip
+        size = r.fit(d, self.text, 22, width, style=t.title_style)
+        d.text((tx, t.top + (2 if self.sub else 9)), self.text,
+               font=r.font(size, style=t.title_style), fill=t.text)  # fmt: skip
         if self.sub:
-            sub, ssize = r.clip(d, self.sub, 11, width, style="Medium")
-            d.text((tx, r.TOP + 27), sub, font=r.font(ssize, style="Medium"), fill=r.DIM)
-        hint = r.font(9, style="Semibold")
+            sub, ssize = r.clip(d, self.sub, 11, width, style=t.text_style)
+            d.text((tx, t.top + 27), sub, font=r.font(ssize, style=t.text_style), fill=t.dim)
+        hint = r.font(9, style=t.label_style)
         d.text(
-            (x1 - 10, cy), "TAP TO HIDE", font=hint, fill=r.mix(colour, r.TEXT, 0.3), anchor="rm"
+            (x1 - 10, cy), "TAP TO HIDE", font=hint, fill=r.mix(colour, t.text, 0.3), anchor="rm"
         )
 
 
@@ -85,8 +85,10 @@ class ClockPage(Page):
     def draw(self, img, d, now):
         t = datetime.fromtimestamp(now)
         r.title(d, t.strftime("%a"), t.strftime("%d %b"))
-        r.card(d, r.TITLE_W, r.WIDTH - r.MARGIN)
-        d.text((r.TITLE_W + 10, r.TOP + 1), t.strftime("%H:%M"), font=r.value_font(34), fill=r.TEXT)
+        th = r.theme()
+        r.card(d, r.content_left(), r.content_right())
+        d.text((r.content_left() + 10, th.top + 1), t.strftime("%H:%M"), font=r.value_font(34),
+               fill=th.text)  # fmt: skip
 
 
 class App:
@@ -95,10 +97,18 @@ class App:
         pages: list[Page] | Callable[[], list[Page]] | None = None,
         banner: Callable[[], Banner | None] | None = None,
         clock: Callable[[], float] = time.time,
+        theme: Theme | None = None,
+        banner_timeout: float | None = BANNER_S,
     ) -> None:
         """Tabs are added with add_tab and alerts with add_alert; the swipe order is the tabs
         whose visible() is true, asked again before each frame and gesture. pages may instead
-        be a fixed list or a function returning one."""
+        be a fixed list or a function returning one.
+
+        theme is what everything draws in (the default Theme() when None). banner_timeout is
+        how long a banner shows before hiding as if tapped; None keeps it up until tapped.
+        """
+        self.theme = theme or Theme()
+        self.banner_timeout = banner_timeout
         self.tabs: list[Page] = []
         self.alerts: list[Callable[[], Banner | None]] = [banner] if banner else []
         if pages is None:
@@ -158,7 +168,7 @@ class App:
         now = self._clock()
         if b.key != self._banner_key:
             self._banner_key, self._banner_at = b.key, now
-        elif now - self._banner_at > BANNER_S:
+        elif self.banner_timeout is not None and now - self._banner_at > self.banner_timeout:
             self._dismissed = b.key
         return None if b.key == self._dismissed else b
 
@@ -192,6 +202,10 @@ class App:
             self._touched = now
 
     def handle(self, g: Gesture) -> None:
+        with r.using(self.theme):
+            self._handle_themed(g)
+
+    def _handle_themed(self, g: Gesture) -> None:
         self._touched = self._clock()
         top = self.stack[-1] if self.stack else None
         before = self._view()
@@ -260,11 +274,13 @@ class App:
         return r.to_frame(img)
 
     def frame(self, drag: int | None = None) -> bytes:
-        self._last = self._frame(drag)
+        with r.using(self.theme):
+            self._last = self._frame(drag)
         return self._last
 
     def _frame(self, drag: int | None) -> bytes:
         self.sync()
+        fade_frames, slide_frames = self.theme.fade_frames, self.theme.slide_frames
         now = self._clock()
         if drag is not None:
             self._touched = now
@@ -277,26 +293,26 @@ class App:
             # frame-stepped like the slide: out to black, then in
             src, shown = self._fade
             shown += 1
-            if shown >= 2 * FADE_FRAMES:
+            if shown >= 2 * fade_frames:
                 self._fade = None
             else:
                 self._fade[1] = shown
                 black, _ = r.canvas()
-                if shown <= FADE_FRAMES:
-                    return r.to_frame(Image.blend(black, src, 1 - shown / FADE_FRAMES))
+                if shown <= fade_frames:
+                    return r.to_frame(Image.blend(black, src, 1 - shown / fade_frames))
                 to = self._render(now)
-                return r.to_frame(Image.blend(black, to, (shown - FADE_FRAMES) / FADE_FRAMES))
+                return r.to_frame(Image.blend(black, to, (shown - fade_frames) / fade_frames))
         if self._slide is not None:
             # Frame-stepped rather than timed: uploads take ~45 ms, and a timed slide
             # skipped most of its frames.
             src, dst, start, shown = self._slide
             shown += 1
-            if shown >= SLIDE_FRAMES:
+            if shown >= slide_frames:
                 self._slide = None
             else:
                 self._slide[3] = shown
                 end = -r.WIDTH if start < 0 else r.WIDTH
-                offset = int(start + (end - start) * ease(shown / SLIDE_FRAMES))
+                offset = int(start + (end - start) * ease(shown / slide_frames))
                 return self._pair(src, dst, offset, now)
         if drag and self.can_drag():
             drag = max(-r.WIDTH, min(r.WIDTH, drag))

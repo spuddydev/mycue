@@ -1,0 +1,160 @@
+"""Theme: every colour, font, size and spacing the drawing uses, in one place.
+
+    Theme()                                   # the default: dark, SF Pro on macOS
+    Theme.light()
+    Theme(accent="#ff8800", font="~/fonts/Inter.ttf", radius=10)
+    Theme.dark().replace(good="#22c55e", gap=6)
+
+Colours take "#rrggbb", "#rgb" or an (r, g, b) tuple. Fonts are paths to TTF or OTF files;
+left as None, a system font is used (SF Pro on macOS, DejaVu on Linux, Segoe UI on
+Windows) and, failing that, Pillow's built-in font. The *_style fields name an instance of a
+variable font, e.g. "Condensed Semibold"; with a font that is not variable they do nothing.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import os
+from dataclasses import dataclass, field
+
+from mycue.device import HEIGHT
+
+Colour = tuple[int, int, int]
+
+SYSTEM_SANS = (
+    "/System/Library/Fonts/SFNS.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+    "C:/Windows/Fonts/segoeui.ttf",
+)
+SYSTEM_MONO = (
+    "/System/Library/Fonts/SFNSMono.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
+    "C:/Windows/Fonts/consola.ttf",
+)
+TONES = ("text", "dim", "faint", "accent", "good", "warn", "bad")
+COLOURS = ("bg", "panel", "text", "dim", "faint", "accent", "good", "warn", "bad")
+
+
+def colour(value: str | tuple[int, ...]) -> Colour:
+    """An (r, g, b) tuple from "#rrggbb", "#rgb" or a tuple of three or four ints."""
+    if isinstance(value, str):
+        h = value.lstrip("#")
+        if len(h) == 3:
+            h = "".join(c * 2 for c in h)
+        if len(h) != 6:
+            raise ValueError(f"not a colour: {value!r}")
+        return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    if len(value) not in (3, 4) or not all(0 <= int(c) <= 255 for c in value):
+        raise ValueError(f"not a colour: {value!r}")
+    return int(value[0]), int(value[1]), int(value[2])
+
+
+def system_font(mono: bool = False) -> str | None:
+    """The first system font found, or None for Pillow's built-in one."""
+    for path in SYSTEM_MONO if mono else SYSTEM_SANS:
+        if os.path.exists(path):
+            return path
+    return None
+
+
+@dataclass(frozen=True)
+class Theme:
+    # colours: the surface, cards, text inks, and the accent and status tones
+    bg: Colour | str = (0, 0, 0)
+    panel: Colour | str = (20, 22, 27)
+    text: Colour | str = (239, 239, 239)
+    dim: Colour | str = (140, 142, 150)
+    faint: Colour | str = (80, 82, 90)
+    accent: Colour | str = (51, 140, 237)
+    good: Colour | str = (10, 172, 35)
+    warn: Colour | str = (226, 152, 10)
+    bad: Colour | str = (235, 98, 99)
+
+    # fonts: paths, or None for the system's; styles pick a variable font's instance
+    font: str | None = None
+    mono_font: str | None = None
+    value_font: str | None = None  # the big numbers; the font when None
+    value_style: str = "Condensed Semibold"
+    label_style: str = "Semibold"
+    title_style: str = "Semibold"
+    text_style: str = "Medium"
+
+    # sizes in pixels: the most each may be (text shrinks to fit)
+    title_size: int = 16
+    sub_size: int = 10
+    label_size: int = 9
+    value_size: int = 21
+    unit_size: int = 11
+    message_size: int = 14
+    row_size: int = 11
+    clock_size: int = 32
+
+    # layout
+    margin: int = 3  # around the edge of the screen
+    gap: int = 4  # between cards
+    radius: int = 6  # card corners
+    title_width: int = 66  # the header card, gap included; 0 for none
+    meter_height: int = 3
+
+    # meters: fill colour changes at these fractions
+    meter_warn: float = 0.75
+    meter_bad: float = 0.9
+
+    # values: these endings draw smaller and dimmer than the number before them
+    units: tuple[str, ...] = field(default=("%", "°C", "°F", "ms", "KB", "MB", "GB", "TB"))
+
+    # animation, in frames shown (each upload is ~45 ms)
+    slide_frames: int = 5
+    fade_frames: int = 4
+
+    def __post_init__(self) -> None:
+        for name in COLOURS:
+            object.__setattr__(self, name, colour(getattr(self, name)))
+        for name in ("font", "mono_font", "value_font"):
+            path = getattr(self, name)
+            if path is not None:
+                object.__setattr__(self, name, os.path.expanduser(str(path)))
+        if not 0 <= self.meter_warn <= self.meter_bad:
+            raise ValueError("meter_warn must be between 0 and meter_bad")
+        if self.slide_frames < 1 or self.fade_frames < 1:
+            raise ValueError("slide_frames and fade_frames must be at least 1")
+
+    def replace(self, **changes) -> Theme:
+        """A copy with some fields changed."""
+        return dataclasses.replace(self, **changes)
+
+    @classmethod
+    def dark(cls, **changes) -> Theme:
+        return cls(**changes)
+
+    @classmethod
+    def light(cls, **changes) -> Theme:
+        base = dict(
+            bg=(236, 238, 242),
+            panel=(255, 255, 255),
+            text=(20, 22, 27),
+            dim=(96, 100, 110),
+            faint=(190, 194, 202),
+            accent=(20, 110, 210),
+            good=(14, 140, 40),
+            warn=(196, 120, 0),
+            bad=(210, 50, 50),
+        )
+        return cls(**{**base, **changes})
+
+    @property
+    def tones(self) -> dict[str, Colour]:
+        """Tone names to colours: text, dim, faint, accent, good, warn, bad."""
+        return {
+            n: getattr(self, n) for n in ("text", "dim", "faint", "accent", "good", "warn", "bad")
+        }
+
+    @property
+    def top(self) -> int:
+        return self.margin
+
+    @property
+    def bottom(self) -> int:
+        return HEIGHT - self.margin - 1

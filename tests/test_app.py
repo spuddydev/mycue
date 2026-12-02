@@ -1,6 +1,7 @@
 from mycue import render as r
-from mycue.app import BANNER_S, CLOSE, SLIDE_FRAMES, App, Banner, ClockPage, Page
+from mycue.app import BANNER_S, CLOSE, App, Banner, ClockPage, Page
 from mycue.device import FRAME_BYTES, Gesture
+from mycue.theme import Theme
 
 
 class Named(Page):
@@ -125,7 +126,7 @@ def test_released_swipe_shows_every_slide_frame():
     app.handle(Gesture("swipe_left", 400, -100))
     assert app.index == 1 and app.animating
     lefts = []
-    for _ in range(SLIDE_FRAMES - 1):
+    for _ in range(Theme().slide_frames - 1):
         f = app.frame()
         lefts.append(px(f, 5))
         assert px(f, 635) == blue
