@@ -47,7 +47,7 @@ Tabs swipe in the order they were made.
 Every card method returns its [Widget](framework.md#widget). It raises `RuntimeError` when
 called outside a `with ui.tab(...)` block.
 
-### `stat(label, value, *, fmt=None, unit="", meter=None, lo=0.0, hi=1.0, tone=None, warn=None, bad=None, source=None, size=1.0, visible=None, tap=None) -> StatWidget`
+### `stat(label, value, *, fmt=None, unit="", meter=None, lo=0.0, hi=1.0, tone=None, warn=None, bad=None, source=None, size=1.0, visible=None, tap=None, clocked=False) -> StatWidget`
 
 | Argument | Meaning |
 | --- | --- |
@@ -62,6 +62,20 @@ called outside a `with ui.tab(...)` block.
 | `size` | a float share of the row, or an int width in pixels |
 | `visible` | a function; the card hides while false |
 | `tap` | a Page, Popup or function returning one |
+| `clocked` | the `value`, `tone` and `meter` functions take `now`, the frame's time in seconds since the epoch, so a card can count down between polls |
+
+```python
+def left(now):  # seconds until the next meeting, from a calendar source
+    return cal.value["start"] - now
+
+
+ui.stat(
+    "NEXT",
+    lambda now: "now" if left(now) <= 0 else f"{left(now) / 60:.0f}m",
+    tone=lambda now: "warn" if 0 < left(now) <= 900 else None,
+    clocked=True,
+)
+```
 
 ### `clock(fmt="%H:%M", *, size=92, px=None) -> ClockWidget`
 

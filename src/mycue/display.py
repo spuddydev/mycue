@@ -51,8 +51,8 @@ Live = Callable[[], Any]  # anything read each frame
 Tap = Callable[[], Page | None] | Page | None
 
 
-def _call(f: Any) -> Any:
-    return f() if callable(f) else f
+def _call(f: Any, *args: Any) -> Any:
+    return f(*args) if callable(f) else f
 
 
 def _tapper(tap: Tap) -> Callable[[], Page | None] | None:
@@ -273,6 +273,7 @@ class Display:
         size: float | int = 1.0,
         visible: Callable[[], bool] | None = None,
         tap: Tap = None,
+        clocked: bool = False,
     ) -> StatWidget:
         """A card with a label and a value.
 
@@ -284,20 +285,26 @@ class Display:
         (thresholds may run downward, bad below warn, for things like free space). source:
         greys the card when stale (defaults to the tab's). size: a share of the row (float) or
         a width in pixels (int). visible: a function; the card hides while false. tap: a page,
-        popup or function returning one, opened by a tap on the card.
+        popup or function returning one, opened by a tap on the card. clocked: the value, tone
+        and meter functions take the frame's time, now (seconds since the epoch), so the card
+        can count down between polls.
         """
         src = source if source is not None else self._tab_source
 
-        def read() -> r.Tile:
+        def read(*now: float) -> r.Tile:
             try:
-                v = _call(value)
-                m = meter() if callable(meter) else meter
-                return stat_tile(label, v, fmt, unit, m, lo, hi, _call(tone), warn, bad)
+                v = _call(value, *now)
+                m = meter(*now) if callable(meter) else meter
+                return stat_tile(label, v, fmt, unit, m, lo, hi, _call(tone, *now), warn, bad)
             except Exception as e:  # noqa: BLE001 - a bad card never takes the display down
                 log.debug("stat %s failed: %s", label, e)
                 return r.Tile(label, "--")
 
-        return self._add(StatWidget(read, source=src, visible=visible, tap=_tapper(tap), size=size))
+        return self._add(
+            StatWidget(
+                read, source=src, visible=visible, tap=_tapper(tap), size=size, clocked=clocked
+            )
+        )
 
     def clock(self, fmt: str = "%H:%M", *, size: int = 92, px: int | None = None) -> ClockWidget:
         """The time, large. fmt: a strftime format. size: width in pixels. px: text size."""
