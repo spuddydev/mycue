@@ -27,7 +27,7 @@ returns the latest value, None before the first. `name` defaults to the function
 seconds between tries (`every` when None). The thread starts in `run()` (or `start()`). See
 [Poller](framework.md#poller).
 
-## `tab(name, sub="", *, source=None, home=False, home_after=None, tone="accent", visible=None, message=None, tap=None, head=None)`
+## `tab(name, sub="", *, source=None, home=False, home_after=None, tone="accent", visible=None, message=None, tap=None, head=None, tap_when=None)`
 
 A context manager. Cards made inside the `with` block go into this tab. It yields the
 [Tab](framework.md#tab).
@@ -43,6 +43,7 @@ A context manager. Cards made inside the `with` block go into this tab. It yield
 | `visible` | a function; while false the tab is out of the swipe order |
 | `message` | a function; when it returns text (or `(text, tone)`), that replaces the cards |
 | `tap` | a Page, Popup or function returning one, opened by a tap anywhere on a tab with no tappable cards |
+| `tap_when` | a function; the tap and its mark are live only while it is true, so nothing is tappable when there is nothing to open |
 | `head` | `f(now) -> (name, sub, tone)`, which replaces name, sub, tone and the stale handling |
 
 Tabs swipe in the order they were made.
@@ -52,7 +53,7 @@ Tabs swipe in the order they were made.
 Every card method returns its [Widget](framework.md#widget). It raises `RuntimeError` when
 called outside a `with ui.tab(...)` block.
 
-### `stat(label, value, *, fmt=None, unit="", meter=None, lo=0.0, hi=1.0, tone=None, warn=None, bad=None, source=None, size=1.0, visible=None, tap=None, clocked=False) -> StatWidget`
+### `stat(label, value, *, fmt=None, unit="", meter=None, lo=0.0, hi=1.0, tone=None, warn=None, bad=None, source=None, size=1.0, visible=None, tap=None, clocked=False, tap_when=None) -> StatWidget`
 
 | Argument | Meaning |
 | --- | --- |
@@ -67,6 +68,7 @@ called outside a `with ui.tab(...)` block.
 | `size` | a float share of the row, or an int width in pixels |
 | `visible` | a function; the card hides while false |
 | `tap` | a Page, Popup or function returning one |
+| `tap_when` | a function; the tap and its mark are live only while it is true, so nothing is tappable when there is nothing to open |
 | `clocked` | the `value`, `tone` and `meter` functions take `now`, the frame's time in seconds since the epoch, so a card can count down between polls |
 
 ```python

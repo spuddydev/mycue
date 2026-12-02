@@ -224,6 +224,7 @@ class Display:
         message: Callable[[], str | tuple[str, str] | None] | None = None,
         tap: Tap = None,
         head: Callable[[float], Head] | None = None,
+        tap_when: Callable[[], bool] | None = None,
     ) -> Iterator[Tab]:
         """A tab, swiped to in the order made; cards made inside the with block go in it.
 
@@ -232,7 +233,9 @@ class Display:
         returns to (after home_after seconds, the Display's when None). tone: the header's
         colour, a tone name or a function. visible: a function; while false the tab is out of
         the swipe order. message: a function; when it returns text (or (text, tone)) that
-        replaces the cards. tap: what a tap on empty space opens. head: a function of now
+        replaces the cards. tap: what a tap on empty space opens. tap_when: a function; the
+        tap and its mark are live only while it is true (false when there is nothing to show).
+        head: a function of now
         returning (name, sub, tone), replacing name, sub and tone.
         """
         if head is None:
@@ -256,6 +259,7 @@ class Display:
             message=msg,
             visible=visible,
             tap=_tapper(tap),
+            tap_when=tap_when,
             home_after=(home_after if home_after is not None else self.home_after)
             if home
             else None,
@@ -294,6 +298,7 @@ class Display:
         visible: Callable[[], bool] | None = None,
         tap: Tap = None,
         clocked: bool = False,
+        tap_when: Callable[[], bool] | None = None,
     ) -> StatWidget:
         """A card with a label and a value.
 
@@ -305,7 +310,8 @@ class Display:
         (thresholds may run downward, bad below warn, for things like free space). source:
         greys the card when stale (defaults to the tab's). size: a share of the row (float) or
         a width in pixels (int). visible: a function; the card hides while false. tap: a page,
-        popup or function returning one, opened by a tap on the card. clocked: the value, tone
+        popup or function returning one, opened by a tap on the card. tap_when: a function; the
+        card is tappable, and shows its mark, only while it is true. clocked: the value, tone
         and meter functions take the frame's time, now (seconds since the epoch), so the card
         can count down between polls.
         """
@@ -322,7 +328,13 @@ class Display:
 
         return self._add(
             StatWidget(
-                read, source=src, visible=visible, tap=_tapper(tap), size=size, clocked=clocked
+                read,
+                source=src,
+                visible=visible,
+                tap=_tapper(tap),
+                size=size,
+                clocked=clocked,
+                tap_when=tap_when,
             )
         )
 

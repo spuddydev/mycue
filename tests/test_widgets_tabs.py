@@ -173,3 +173,34 @@ def test_issues_count_stays_current_when_its_sources_go_stale():
     finally:
         r.tile = orig
     assert seen == [False]
+
+
+def test_tap_when_makes_a_card_tappable_only_while_true():
+    popup, live = Page(), [False]
+    w = StatWidget(lambda: r.Tile("A", "1"), tap=lambda: popup, tap_when=lambda: live[0])
+    other = Spy("b", opens=Page())
+    tab = Tab("t", [w, other])
+    draw(tab)
+    assert not w.tappable and w.tap(0) is None
+    assert tab.tap(tab._boxes[0][1][0] + 5) is None
+    live[0] = True
+    assert w.tappable and tab.tap(tab._boxes[0][1][0] + 5) is popup
+
+
+def test_tap_when_on_a_tab_gates_its_own_tap():
+    fallback, live = Page(), [False]
+    tab = Tab("t", [Spy("x")], tap=lambda: fallback, tap_when=lambda: live[0])
+    draw(tab)
+    assert not tab.tappable and tab.tap(300) is None
+    live[0] = True
+    assert tab.tappable and tab.tap(300) is fallback
+
+
+def test_issues_widget_is_tappable_only_with_issues():
+    from mycue.issues import Issues, issues_widget
+
+    found: list[str] = []
+    w = issues_widget(Issues().add("nas", lambda: found))
+    assert not w.tappable and w.tap(0) is None
+    found.append("disk full")
+    assert w.tappable and w.tap(0) is not None

@@ -41,12 +41,13 @@ The base of everything shown full screen. Override any of these:
 
 ## Tab
 
-`Tab(name, widgets=None, head=None, sub="", message=None, visible=None, tap=None, home_after=None)`
+`Tab(name, widgets=None, head=None, sub="", message=None, visible=None, tap=None, home_after=None, tap_when=None)`
 
 A header card and a row of widgets. It lays out its visible widgets by `size`. When any of
 them is tappable, a tap goes to the card under the finger (in a gap or past an edge, the
 nearest card) and does nothing on a card that isn't tappable or on the header. When none is,
-`tap()` takes a tap anywhere. `hit(x)` returns the widget a tap at x means. `head(now)`
+`tap()` takes a tap anywhere. `tap_when()`, if given, keeps that tap and the header's tap mark
+only while it is true; `tappable` says whether it is live. `hit(x)` returns the widget a tap at x means. `head(now)`
 returns `(name, sub, tone)`. `message()` returns `(text, tone)` to replace the widgets, or
 None. `add(widget)` appends a widget. With `home_after`, the tab is home (see
 [Display](display.md)).
@@ -61,7 +62,7 @@ does (tappable only with a `tap`).
 
 | Stock widget | Is |
 | --- | --- |
-| `StatWidget(read, source=None, visible=None, tap=None, size=1.0, clocked=False, track=True)` | `read()` returns a `Tile`; with `clocked`, `read(now)`. Greys out while `source`, or any source whose `.value` `read` touches, is stale; `track=False` leaves out the second |
+| `StatWidget(read, source=None, visible=None, tap=None, size=1.0, clocked=False, track=True, tap_when=None)` | `read()` returns a `Tile`; with `clocked`, `read(now)`. Greys out while `source`, or any source whose `.value` `read` touches, is stale; `track=False` leaves out the second. With `tap_when`, the card is tappable and marked only while `tap_when()` is true |
 | `ClockWidget(size=92, fmt="%H:%M", px=None)` | the time |
 | `MessageWidget(text, tone="dim")` | `text()` on a card |
 

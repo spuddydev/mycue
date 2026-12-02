@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `tap_when=` on `StatWidget`, `Tab`, `ui.stat` and `ui.tab`: a tap target that is live, and
+  marked, only while a function is true, so a card whose log would be empty is not tappable.
+  The issues count uses it: no mark and no tap while there are no issues.
 - `Calibration` corrects the touch panel's x to screen x, defaulting to the fit measured on a
   Nexus. `mycue calibrate` measures your own; pass it to `Display`, `Nexus.open` or `serve`.
 - A tap mark in the top-right corner of every card a tap opens, or in the header when the
