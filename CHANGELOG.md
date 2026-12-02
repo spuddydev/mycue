@@ -29,6 +29,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A poll that times out in a subprocess (`subprocess.TimeoutExpired`) logs one line, not a
+  traceback.
 - A tap in the gap between cards, or past the last one, goes to the nearest card instead of
   missing.
 - Frames are sent as BGRA, the order the Nexus takes. Red and blue were swapped on the device.
