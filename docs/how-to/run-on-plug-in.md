@@ -1,7 +1,9 @@
 # Run it whenever the Nexus is plugged in (macOS)
 
 `ui.run()` returns once the Nexus is unplugged, so the natural way to run an app is to have
-macOS start it when the device appears. mycue installs a launchd agent that does this:
+macOS start it when the device appears. End the script with `ui.run(exit=True)`: a source
+thread may be mid call when the Nexus goes away, and a normal Python shutdown around it can
+die on a stderr lock. mycue installs a launchd agent that does this:
 
 ```sh
 mycue launchd install com.example.mydisplay -- "$(command -v uv)" run --project "$PWD" python app.py

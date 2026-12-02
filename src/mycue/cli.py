@@ -138,9 +138,11 @@ def _device(args: argparse.Namespace) -> int:
             print("tap each bright line on the Nexus, in turn", flush=True)
             return _report_calibration(calibrate(nexus, taps=args.taps, timeout=args.timeout))
         elif args.cmd == "demo":
-            from mycue.run import run
+            from mycue.run import exit_now, run
 
             run(nexus, demo_app())
+            nexus.close()
+            exit_now(0)
     return 0
 
 

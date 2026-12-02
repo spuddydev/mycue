@@ -36,3 +36,20 @@ def test_run_pushes_first_frame_then_exits(monkeypatch):
     dev = Dev()
     run(Nexus(dev), App([ClockPage()]), check_every=0)
     assert dev.writes > 0
+
+
+def test_exit_now_and_run_exit(monkeypatch):
+    import sys
+
+    import mycue as mc
+
+    run_mod = sys.modules["mycue.run"]
+
+    codes = []
+    monkeypatch.setattr(run_mod.os, "_exit", codes.append)
+    run_mod.exit_now(3)
+    monkeypatch.setattr(run_mod, "serve", lambda app, **kw: 2)
+    ui = mc.Display()
+    assert ui.run() == 2 and codes == [3]
+    ui.run(exit=True)
+    assert codes == [3, 2]

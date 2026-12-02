@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import logging
+import os
+import sys
 import time
+from typing import NoReturn
 
 from mycue.app import App
 from mycue.device import Calibration, Nexus, NexusNotFound
@@ -59,3 +62,16 @@ def serve(app: App, brightness: int | None = None, calibration: Calibration | No
             nexus.set_brightness(brightness)
         run(nexus, app)
     return 0
+
+
+def exit_now(status: int = 0) -> NoReturn:
+    """Flush output and leave at once, without waiting on source threads.
+
+    A source may be mid call (a subprocess, a slow request) when the Nexus goes away. Letting
+    Python shut down around such threads can die with "could not acquire lock for <stderr> at
+    interpreter shutdown", so an app that is done should leave this way.
+    """
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(status)
