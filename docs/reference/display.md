@@ -37,7 +37,7 @@ A context manager. Cards made inside the `with` block go into this tab. It yield
 | `tone` | the header title's tone name, or a function returning one |
 | `visible` | a function; while false the tab is out of the swipe order |
 | `message` | a function; when it returns text (or `(text, tone)`), that replaces the cards |
-| `tap` | a Page, Popup or function returning one, opened by a tap that misses every card |
+| `tap` | a Page, Popup or function returning one, opened by a tap anywhere on a tab with no tappable cards |
 | `head` | `f(now) -> (name, sub, tone)`, which replaces name, sub, tone and the stale handling |
 
 Tabs swipe in the order they were made.

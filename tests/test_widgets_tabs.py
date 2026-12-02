@@ -30,6 +30,10 @@ class Spy(Widget):
     def draw(self, d, left, right, now):
         self.boxes.append((left, right))
 
+    @property
+    def tappable(self):
+        return self.opens is not None
+
     def tap(self, x, now=0.0):
         return self.opens
 
@@ -47,8 +51,11 @@ def test_tab_lays_out_visible_widgets_and_routes_taps():
     draw(tab)
     assert hidden.boxes == [] and a.boxes and b.boxes
     assert tab.tap(a.boxes[0][0] + 5) is popup
-    assert tab.tap(b.boxes[0][0] + 5) is fallback  # b takes no taps, so the tab does
-    assert tab.tap(10) is fallback  # the header
+    assert tab.tap(b.boxes[0][0] + 5) is None  # a is tappable, so b's card does nothing
+    assert tab.tap(10) is None  # nor does the header
+    plain = Tab("p", [Spy("x"), Spy("y")], tap=lambda: fallback)
+    draw(plain)
+    assert plain.tap(10) is fallback and plain.tap(300) is fallback  # no tappable cards
 
 
 def test_tab_message_replaces_widgets_and_visible_and_add():
@@ -92,3 +99,28 @@ def test_issues_widget_with_no_issues_draws():
     assert w.read() == r.Tile("ISSUES", "none", tone="good")
     img, d = r.canvas()
     w.draw(d, 70, 160, 0)
+
+
+def test_taps_go_to_the_nearest_card():
+    a, b = Spy("a", opens="A"), Spy("b", opens="B")
+    tab = Tab("t", [a, b])
+    draw(tab)
+    ar, (bl, br) = a.boxes[0][1], b.boxes[0]
+    assert tab.hit(ar + 1) is a and tab.hit(bl - 1) is b  # in the gap: the nearer card
+    assert tab.hit(br + 5) is b and tab.hit(r.content_left() - 1) is a  # past the edges
+    assert tab.hit(10) is None  # the header
+    assert tab.tap(ar - 1) == "A" and tab.tap(bl + 1) == "B"
+
+
+def test_a_widget_is_tappable_when_it_overrides_tap():
+    class Plain(Widget):
+        def draw(self, d, left, right, now):
+            pass
+
+    class Opens(Plain):
+        def tap(self, x, now=0.0):
+            return "page"
+
+    assert not Plain().tappable and Opens().tappable
+    assert not StatWidget(lambda: r.Tile("A", "1")).tappable
+    assert StatWidget(lambda: r.Tile("A", "1"), tap=lambda: "page").tappable

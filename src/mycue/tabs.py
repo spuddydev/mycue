@@ -3,8 +3,10 @@
     Tab("nas", [cpu, ram, disk], head=nas_head)
     Tab("offline", [MessageWidget(...)], visible=lambda: server.stale())
 
-A tab lays its visible widgets out by size, sends a tap to the widget under the finger, and
-falls back to its own tap when that widget does not take it. message, when it returns text,
+A tab lays its visible widgets out by size. When any of them is tappable, a tap goes only to
+the card under the finger (or, in a gap or past an edge, the nearest card), and a tap on a card
+that is not tappable does nothing. When none is, the tab's own tap takes a tap anywhere.
+message, when it returns text,
 replaces the widgets with one card saying it (no data yet, for instance). visible lets a tab
 come and go: the app asks before every frame.
 
@@ -67,11 +69,20 @@ class Tab(Page):
         for w, (left, right) in self._boxes:
             w.draw(d, left, right, now)
 
+    def hit(self, x: int) -> Widget | None:
+        """The widget a tap at x means: the card it lands on, or in a gap or past an edge the
+        nearest card. None over the header, or when nothing is laid out."""
+        if not self._boxes or x < r.content_left() - r.theme().gap // 2:
+            return None
+
+        def miss(box: tuple[int, int]) -> int:
+            left, right = box
+            return 0 if left <= x <= right else min(abs(x - left), abs(x - right))
+
+        return min(self._boxes, key=lambda wb: miss(wb[1]))[0]
+
     def tap(self, x: int, now: float = 0.0) -> Page | None:
-        for w, (left, right) in self._boxes:
-            if left <= x <= right + r.theme().gap:
-                opened = w.tap(x, now)
-                if opened is not None:
-                    return opened
-                break
+        if any(w.tappable for w, _ in self._boxes):
+            w = self.hit(x)
+            return w.tap(x, now) if w is not None and w.tappable else None
         return self._tap() if self._tap else None

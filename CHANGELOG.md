@@ -11,8 +11,16 @@ All notable changes to this project are documented here. The format follows
 - `Calibration` corrects the touch panel's x to screen x, defaulting to the fit measured on a
   Nexus. `mycue calibrate` measures your own; pass it to `Display`, `Nexus.open` or `serve`.
 
+### Changed
+
+- Taps on a tab with tappable cards go only to those cards; a tap on a plain card or the
+  header does nothing instead of falling through to the tab's own `tap`. A tab with no
+  tappable cards still sends any tap to its `tap`. `Widget.tappable` says which cards count.
+
 ### Fixed
 
+- A tap in the gap between cards, or past the last one, goes to the nearest card instead of
+  missing.
 - Frames are sent as BGRA, the order the Nexus takes. Red and blue were swapped on the device.
 
 ## [0.1.0]

@@ -34,6 +34,10 @@ with ui.tab("custom"):
     ui.widget(Bars(lambda: [0.2, 0.5, 0.9]))
 ```
 
+Defining `tap` makes the card tappable. On a tab with any tappable card, only those cards
+react to taps; a tap in a gap goes to the nearest card. If whether your card opens something
+depends on state, override the `tappable` property too.
+
 `d` is a Pillow `ImageDraw` for the whole 640x48 screen, and `left` and `right` are your
 card's edges. Useful helpers in `mycue.render`:
 
