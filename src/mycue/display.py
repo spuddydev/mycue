@@ -36,7 +36,7 @@ from PIL import Image
 
 from mycue import render as r
 from mycue.app import BANNER_S, App, Banner, Page
-from mycue.device import HEIGHT, WIDTH
+from mycue.device import HEIGHT, WIDTH, Calibration
 from mycue.issues import Issues, issues_widget
 from mycue.logpage import Row, ScrollLog
 from mycue.poll import Poller
@@ -149,13 +149,17 @@ class Display:
         home_after: float | None = 30.0,
         banner_timeout: float | None = BANNER_S,
         clock: Callable[[], float] = time.time,
+        calibration: Calibration | None = None,
     ) -> None:
         """theme: how everything looks. brightness: 0-100, set when run() opens the Nexus.
+        calibration: how touch x maps to the screen, from `mycue calibrate`; None for the
+        default.
         home_after: seconds untouched before the home tab takes the screen back, for a tab made
         with home=True. banner_timeout: seconds an alert shows before hiding as if tapped,
         None to keep it until tapped."""
         self.app = App(theme=theme, banner_timeout=banner_timeout, clock=clock)
         self.brightness = brightness
+        self.calibration = calibration
         self.home_after = home_after
         self.sources: list[Poller] = []
         self.issue_list = Issues()
@@ -417,6 +421,6 @@ class Display:
         logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
         self.start()
         try:
-            return serve(self.app, brightness=self.brightness)
+            return serve(self.app, brightness=self.brightness, calibration=self.calibration)
         finally:
             self.stop()

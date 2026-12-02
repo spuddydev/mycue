@@ -16,7 +16,8 @@
 | Member | Does |
 | --- | --- |
 | `Nexus.connected() -> bool` | whether one is plugged in (static) |
-| `Nexus.open() -> Nexus` | opens the first one found; raises `NexusNotFound` |
+| `Nexus.open(calibration=None) -> Nexus` | opens the first one found; raises `NexusNotFound` |
+| `calibration` | the [Calibration](#calibration) correcting touch x (settable) |
 | `close()`, or `with Nexus.open() as n:` | release it |
 | `info() -> dict` | manufacturer, product, serial and firmware |
 | `set_brightness(level)` | 0 to 100; 0 is off |
@@ -37,6 +38,32 @@
 
 The pure parts can be tested without hardware: `frame_packets(rgba)`, `parse_touch(report)`,
 `classify(first, last)` and `GestureTracker`.
+
+## Calibration
+
+The touch panel's x does not line up with the screen's pixels. `Calibration(scale, offset)`
+says how they relate: `reported = scale * screen + offset`. Every gesture's `x`, `dx` and
+drag are in screen pixels, corrected with it.
+
+The default, `Calibration(1.026, -19.75)`, was measured on one Nexus by tapping marked lines
+(about 6 px of scatter left over, which is the finger). Without it the left half read up to
+20 px short, enough to tap the neighbouring card. The leftmost 20 to 40 px register poorly
+whatever the calibration, so keep tap targets off that edge.
+
+Units may differ. `mycue calibrate` draws five lines, asks for two taps on each, and prints the
+fit, which you pass on:
+
+```python
+ui = mc.Display(calibration=mc.Calibration(1.031, -18.4))
+# or Nexus.open(calibration=...), or serve(app, calibration=...)
+```
+
+| Member | Does |
+| --- | --- |
+| `screen_x(raw) -> int` | the screen x for a panel x, clamped to 0..639 |
+| `Calibration.fit(pairs)` | the least-squares fit to `(screen x, panel x)` pairs |
+| `rms(pairs) -> float` | how far, in pixels, the pairs miss this calibration |
+| `Calibration.identity()` | no correction: gestures carry the panel's own x |
 
 ## Protocol
 

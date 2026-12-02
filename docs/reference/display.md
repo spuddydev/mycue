@@ -3,7 +3,7 @@
 `mycue.Display` builds an [App](framework.md#app) one line per card. Every object it makes
 is a plain framework object, so you can always drop down a level.
 
-## `Display(theme=None, brightness=None, home_after=30.0, banner_timeout=60.0, clock=time.time)`
+## `Display(theme=None, brightness=None, home_after=30.0, banner_timeout=60.0, clock=time.time, calibration=None)`
 
 | Argument | Meaning |
 | --- | --- |
@@ -12,6 +12,7 @@ is a plain framework object, so you can always drop down a level.
 | `home_after` | seconds untouched before a `home=True` tab takes the screen back |
 | `banner_timeout` | seconds an alert shows before hiding as if tapped; None waits for a tap |
 | `clock` | the time source, for tests |
+| `calibration` | a [Calibration](device.md#calibration) for touch x, from `mycue calibrate`; the default when None |
 
 Attributes: `app` (the App), `theme` (settable), `sources`, `issue_list` (the Issues).
 

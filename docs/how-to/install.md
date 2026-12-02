@@ -49,6 +49,7 @@ background services may still hold the device; stop them if opening fails.
 mycue info            # name, serial, firmware
 mycue test            # colour bars
 mycue touch 10        # prints tap / swipe_left / swipe_right / jitter as you touch
+mycue calibrate       # optional: tap the lines; prints a Calibration if yours differs
 mycue demo            # a demo app; Ctrl-C to stop
 ```
 

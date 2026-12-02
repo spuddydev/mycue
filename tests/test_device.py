@@ -1,7 +1,10 @@
+import pytest
+
 from mycue.device import (
     FRAME_BYTES,
     PACKET_SIZE,
     PAYLOAD_SIZE,
+    Calibration,
     GestureTracker,
     Nexus,
     TouchReport,
@@ -10,6 +13,8 @@ from mycue.device import (
     parse_touch,
     to_bgra,
 )
+
+sx = Calibration().screen_x
 
 
 def test_frame_packets_cover_frame_with_headers():
@@ -53,7 +58,7 @@ def test_tracker_emits_on_release_only():
     assert t.feed(TouchReport(True, 50)) is None
     assert t.feed(TouchReport(True, 400)) is None
     g = t.feed(TouchReport(False, 0))
-    assert g.kind == "swipe_right" and g.x == 50
+    assert g.kind == "swipe_right" and g.x == sx(50)  # screen, not panel, x
     assert t.feed(TouchReport(False, 0)) is None
 
 
@@ -92,10 +97,10 @@ def report(down, x):
 def test_nexus_poll_drains_queue_and_reports_drag():
     n = Nexus(FakeDev([report(True, 300), report(True, 280), report(True, 240)]))
     t = n.poll()
-    assert t.gestures == [] and t.drag == -60
+    assert t.gestures == [] and t.drag == sx(240) - sx(300)
     n._dev.reads = [report(True, 230), report(False, 0), [9, 9]]
     t = n.poll()
-    assert [g.kind for g in t.gestures] == ["swipe_left"] and t.gestures[0].dx == -70
+    assert [g.kind for g in t.gestures] == ["swipe_left"] and t.gestures[0].dx == sx(230) - sx(300)
     assert t.drag is None and n._dev.reads == []
     assert n.poll().gestures == []
 
@@ -110,7 +115,7 @@ def test_tracker_drag():
     assert t.drag is None
     t.feed(TouchReport(True, 100))
     t.feed(TouchReport(True, 160))
-    assert t.drag == 60
+    assert t.drag == sx(160) - sx(100)
     t.feed(TouchReport(False, 0))
     assert t.drag is None
 
@@ -120,3 +125,29 @@ def test_show_sends_blue_first():
     dev = FakeDev()
     Nexus(dev).show(bytes([255, 0, 0, 255]) * (FRAME_BYTES // 4))
     assert dev.writes[0][8:16] == bytes([0, 0, 255, 255]) * 2  # red, sent as B, G, R, A
+
+
+def test_default_calibration_undoes_the_panel_offset():
+    # measured: a tap on screen x 170 read about 155, on 620 about 616
+    assert abs(sx(155) - 170) <= 2 and abs(sx(616) - 620) <= 2
+    assert sx(0) == 19 and sx(5000) == 639
+    assert Calibration.identity().screen_x(300) == 300
+
+
+def test_calibration_fit_recovers_a_line():
+    truth = Calibration(1.05, -12.0)
+    pairs = [(s, truth.scale * s + truth.offset) for s in (40, 180, 320, 460, 600)]
+    fit = Calibration.fit(pairs)
+    assert (fit.scale, fit.offset) == (1.05, -12.0) and fit.rms(pairs) < 0.01
+    with pytest.raises(ValueError):
+        Calibration.fit([(40, 20), (40, 22)])
+    with pytest.raises(ValueError):
+        Calibration(0, 0)
+
+
+def test_nexus_takes_a_calibration():
+    n = Nexus(FakeDev([report(True, 100), report(False, 0)]), Calibration.identity())
+    assert n.poll().gestures[0].x == 100
+    n.calibration = Calibration(2.0, 0.0)
+    n._dev.reads = [report(True, 100), report(False, 0)]
+    assert n.poll().gestures[0].x == 50

@@ -6,7 +6,7 @@ import logging
 import time
 
 from mycue.app import App
-from mycue.device import Nexus, NexusNotFound
+from mycue.device import Calibration, Nexus, NexusNotFound
 
 log = logging.getLogger(__name__)
 
@@ -45,11 +45,12 @@ def run(nexus: Nexus, app: App, check_every: float = 5.0) -> None:
     log.info("Nexus gone, exiting")
 
 
-def serve(app: App, brightness: int | None = None) -> int:
+def serve(app: App, brightness: int | None = None, calibration: Calibration | None = None) -> int:
     """Open the Nexus, run app on it until it goes away, and return an exit status:
-    0 when it ran, 2 when no Nexus is connected."""
+    0 when it ran, 2 when no Nexus is connected. calibration corrects touch x; None uses the
+    default."""
     try:
-        nexus = Nexus.open()
+        nexus = Nexus.open(calibration)
     except NexusNotFound as e:
         log.error("%s", e)
         return 2

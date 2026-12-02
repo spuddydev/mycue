@@ -114,6 +114,7 @@ The rule file is in the [repository](https://github.com/spuddydev/mycue/blob/mai
    mycue info        # manufacturer, product, serial, firmware
    mycue test        # colour bars on the strip
    mycue touch 10    # tap and swipe; each gesture prints
+   mycue calibrate   # optional: if taps land off, measure your panel
    mycue demo        # a demo app; Ctrl-C to stop
    ```
 
@@ -199,7 +200,7 @@ line tools, which compile a tiny launcher. [More](https://github.com/spuddydev/m
 ## Command line
 
 ```
-mycue info | brightness LEVEL | test | image PATH | touch SECONDS | demo
+mycue info | brightness LEVEL | test | image PATH | touch SECONDS | calibrate | demo
 mycue launchd install LABEL -- COMMAND... | launchd uninstall LABEL
 ```
 

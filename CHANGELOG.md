@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `Calibration` corrects the touch panel's x to screen x, defaulting to the fit measured on a
+  Nexus. `mycue calibrate` measures your own; pass it to `Display`, `Nexus.open` or `serve`.
+
 ### Fixed
 
 - Frames are sent as BGRA, the order the Nexus takes. Red and blue were swapped on the device.
