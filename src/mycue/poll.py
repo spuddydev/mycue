@@ -9,6 +9,10 @@ from collections.abc import Callable
 
 log = logging.getLogger(__name__)
 
+# Set whenever any poller finishes a poll, so the run loop redraws at once instead of waiting
+# for its next idle tick.
+updated = threading.Event()
+
 
 class Poller[T]:
     def __init__(
@@ -38,6 +42,7 @@ class Poller[T]:
             self.error = f"{type(e).__name__}: {e}"
             expected = isinstance(e, (OSError, TimeoutError, ValueError))
             log.warning("%s poll failed: %s", self.name, self.error, exc_info=not expected)
+        updated.set()
 
     def wait(self) -> float:
         """Seconds until the next poll: interval, or retry while failing."""

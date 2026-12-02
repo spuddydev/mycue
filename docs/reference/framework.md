@@ -111,7 +111,7 @@ traceback.
 ## run and serve
 
 - `run(nexus, app, check_every=5.0)` shows `app` on an open `Nexus` until it is unplugged
-  (checked every `check_every` s) or a write fails. While idle it redraws once a second. While
+  (checked every `check_every` s) or a write fails. While idle it redraws once a second, and at once when a source finishes a poll. While
   a finger is down or an animation plays, it redraws as fast as frames upload. It skips frames
   identical to the last.
 - `serve(app, brightness=None) -> int` opens the Nexus and runs. It returns 2 if there is no

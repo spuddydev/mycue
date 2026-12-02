@@ -9,7 +9,8 @@ upload is what limits it.
 
 The loop in `mycue.run` works around this:
 
-- **Idle**, it draws once a second and waits up to 50 ms at a time for touch input.
+- **Idle**, it draws once a second and waits up to 50 ms at a time for touch input. When a
+  source finishes a poll it draws at once, so new data shows within about 50 ms.
 - **While a finger is down, or a slide or fade is playing**, it draws as fast as frames
   upload, reading touch between frames with a 1 ms wait.
 - **A frame identical to the last is not sent.** A static screen costs almost nothing.

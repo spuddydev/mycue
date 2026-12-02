@@ -53,3 +53,32 @@ def test_exit_now_and_run_exit(monkeypatch):
     assert ui.run() == 2 and codes == [3]
     ui.run(exit=True)
     assert codes == [3, 2]
+
+
+def test_new_data_redraws_at_once():
+    import mycue as mc
+    from mycue import poll
+    from mycue.device import PAYLOAD_SIZE
+
+    frames = -(-(640 * 48 * 4) // PAYLOAD_SIZE)
+    src = poll.Poller("x", lambda: 2, interval=60)
+    src.value = 1
+    ui = mc.Display()
+    with ui.tab("t"):
+        ui.stat("A", lambda: src.value)
+
+    class Feed(Dev):
+        reads = 0
+
+        def read(self, size, timeout):
+            self.reads += 1
+            if self.reads == 2:
+                src.poll_once()  # a source thread finishing, well inside the idle second
+            if self.reads == 3:
+                raise OSError("done")
+            return []
+
+    poll.updated.clear()
+    dev = Feed()
+    run(Nexus(dev), ui.app)
+    assert dev.writes == 2 * frames  # the first frame, then the new value
