@@ -6,9 +6,6 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-- Before publishing to PyPI: point the README screenshot at an absolute URL again (PyPI does
-  not serve repository files), once the repository is public.
-
 ## [0.1.0]
 
 First release.

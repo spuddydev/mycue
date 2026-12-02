@@ -27,22 +27,6 @@ ui.alert("Backup failed", when=lambda: not nas.value["backup_ok"])
 ui.run()
 ```
 
-## Contents
-
-- [Motivation](#motivation)
-- [The device and compatibility](#the-device-and-compatibility)
-- [Features](#features)
-- [Install](#install)
-- [Quickstart](#quickstart)
-- [Make it yours](#make-it-yours)
-- [Run it whenever the Nexus is plugged in](#run-it-whenever-the-nexus-is-plugged-in)
-- [Command line](#command-line)
-- [Troubleshooting](#troubleshooting)
-- [Documentation](#documentation)
-- [Contributing](#contributing)
-- [Credits](#credits)
-- [License](#license)
-
 ## Motivation
 
 The iCUE Nexus is a 640x48 touchscreen that clips onto the top of a Corsair keyboard. It sits
@@ -264,10 +248,6 @@ uv run ruff check . && uv run ruff format .
   details in [NOTICE.md](https://github.com/spuddydev/mycue/blob/main/NOTICE.md).
 - [hidapi](https://github.com/libusb/hidapi) and its [Python binding](https://github.com/trezor/cython-hidapi)
   handle the USB side, and [Pillow](https://python-pillow.org) does the drawing.
-- mycue grew out of deskhelper, a personal desk dashboard.
-
-mycue is not affiliated with or endorsed by Corsair. iCUE and Corsair are trademarks of
-Corsair Memory, Inc.
 
 ## License
 
