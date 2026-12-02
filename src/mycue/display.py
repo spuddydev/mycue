@@ -1,0 +1,422 @@
+"""Display: the quick way to build an app, one line per card, read top to bottom.
+
+    import mycue as mc
+
+    ui = mc.Display(theme=mc.Theme(accent="#ff8800"), brightness=70)
+    nas = ui.source("nas", fetch_nas, every=10)
+
+    with ui.tab("home", home=True):
+        ui.clock()
+        ui.issues()
+
+    with ui.tab("nas", source=nas):
+        ui.stat("CPU", lambda: nas.value.cpu, fmt="{:.0%}", meter=True)
+        ui.stat("TEMP", lambda: nas.value.temp, unit="°C", warn=70, bad=85)
+
+    ui.alert("Disk nearly full", when=lambda: nas.value.disk > 0.95)
+    ui.issue("nas", lambda: nas.value.problems)
+    ui.run()
+
+Everything it builds is an ordinary App, Tab, Widget or Poller, reachable as ui.app, the
+tab returned by ui.tab() and the widget returned by each card call, so anything this does not
+offer can be done on those. A card whose value raises shows "--" rather than taking the
+display down.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+from mycue import render as r
+from mycue.app import BANNER_S, App, Banner, Page
+from mycue.device import HEIGHT, WIDTH
+from mycue.issues import Issues, issues_widget
+from mycue.logpage import Row, ScrollLog
+from mycue.poll import Poller
+from mycue.tabs import Head, Tab
+from mycue.theme import Theme
+from mycue.widgets import ClockWidget, MessageWidget, StatWidget, Widget
+
+log = logging.getLogger(__name__)
+
+Value = Any  # a number, a string, or None for unknown
+Live = Callable[[], Any]  # anything read each frame
+Tap = Callable[[], Page | None] | Page | None
+
+
+def _call(f: Any) -> Any:
+    return f() if callable(f) else f
+
+
+def _tapper(tap: Tap) -> Callable[[], Page | None] | None:
+    """A tap target as the function widgets expect: a page is opened as is."""
+    if tap is None:
+        return None
+    if isinstance(tap, Page):
+        return lambda: tap
+    return tap
+
+
+class Log(ScrollLog):
+    """A scrolling log popup from a function returning rows.
+
+    rows may return Row objects, (tag, text) pairs, (tag, text, tone) triples or plain
+    strings.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        rows: Callable[[], list],
+        empty: str = "nothing to show",
+        empty_tone: str = "dim",
+        problem: Callable[[], str | None] | None = None,
+        tone: str = "accent",
+    ) -> None:
+        super().__init__()
+        self.name, self.empty, self.empty_tone = name, empty, empty_tone
+        self._rows, self._problem, self._tone = rows, problem, tone
+
+    def problem(self) -> str | None:
+        return self._problem() if self._problem else None
+
+    def rows(self) -> list[Row]:
+        out = []
+        for row in self._rows():
+            if isinstance(row, Row):
+                out.append(row)
+            elif isinstance(row, str):
+                out.append(Row("", self._tone, row))
+            elif len(row) == 2:
+                out.append(Row(row[0], self._tone, row[1]))
+            else:
+                out.append(Row(row[0], row[2], row[1], *row[3:]))
+        return out
+
+
+def stat_tile(
+    label: str,
+    value: Value,
+    fmt: str | Callable[[Any], str] | None = None,
+    unit: str = "",
+    meter: bool | float | None = None,
+    lo: float = 0.0,
+    hi: float = 1.0,
+    tone: str | None = None,
+    warn: float | None = None,
+    bad: float | None = None,
+) -> r.Tile:
+    """A Tile from a raw value and the stat's settings (see Display.stat)."""
+    if value is None:
+        return r.Tile(label, "--", 0.0 if meter is True else None)
+    if fmt is None:
+        text = f"{value:g}" if isinstance(value, float) else str(value)
+    elif callable(fmt):
+        text = fmt(value)
+    else:
+        text = fmt.format(value)
+    if unit:
+        text = f"{text}{unit}"
+    frac = None
+    if meter is True and isinstance(value, int | float):
+        frac = (value - lo) / (hi - lo) if hi != lo else 0.0
+    elif isinstance(meter, int | float) and not isinstance(meter, bool):
+        frac = float(meter)
+    if tone is None and (warn is not None or bad is not None) and isinstance(value, int | float):
+        down = warn is not None and bad is not None and bad < warn
+
+        def hit(threshold: float | None) -> bool:
+            if threshold is None:
+                return False
+            return value <= threshold if down else value >= threshold
+
+        tone = "bad" if hit(bad) else "warn" if hit(warn) else "good"
+    return r.Tile(label, text, frac, tone or "text")
+
+
+class Display:
+    def __init__(
+        self,
+        theme: Theme | None = None,
+        brightness: int | None = None,
+        home_after: float | None = 30.0,
+        banner_timeout: float | None = BANNER_S,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        """theme: how everything looks. brightness: 0-100, set when run() opens the Nexus.
+        home_after: seconds untouched before the home tab takes the screen back, for a tab made
+        with home=True. banner_timeout: seconds an alert shows before hiding as if tapped,
+        None to keep it until tapped."""
+        self.app = App(theme=theme, banner_timeout=banner_timeout, clock=clock)
+        self.brightness = brightness
+        self.home_after = home_after
+        self.sources: list[Poller] = []
+        self.issue_list = Issues()
+        self._tab: Tab | None = None
+        self._tab_source: Poller | None = None
+        self._clock = clock
+
+    # -- look ------------------------------------------------------------------------------
+
+    @property
+    def theme(self) -> Theme:
+        return self.app.theme
+
+    @theme.setter
+    def theme(self, theme: Theme) -> None:
+        self.app.theme = theme
+
+    # -- sources ---------------------------------------------------------------------------
+
+    def source(
+        self, name: str, fetch: Callable[[], Any], every: float = 10.0, retry: float | None = None
+    ) -> Poller:
+        """A value fetched on its own thread every `every` seconds (and every `retry` while it
+        is failing), started by run(). Read it as .value; .stale() says it has gone quiet."""
+        p = Poller(name, fetch, every, retry=retry)
+        self.sources.append(p)
+        return p
+
+    # -- tabs ------------------------------------------------------------------------------
+
+    @contextmanager
+    def tab(
+        self,
+        name: str,
+        sub: str | Callable[[], str] = "",
+        *,
+        source: Poller | None = None,
+        home: bool = False,
+        home_after: float | None = None,
+        tone: str | Callable[[], str] = "accent",
+        visible: Callable[[], bool] | None = None,
+        message: Callable[[], str | tuple[str, str] | None] | None = None,
+        tap: Tap = None,
+        head: Callable[[float], Head] | None = None,
+    ) -> Iterator[Tab]:
+        """A tab, swiped to in the order made; cards made inside the with block go in it.
+
+        sub: the header's second line, text or a function. source: cards in this tab grey out
+        when it goes stale, and the header says "stale". home: this is the tab the screen
+        returns to (after home_after seconds, the Display's when None). tone: the header's
+        colour, a tone name or a function. visible: a function; while false the tab is out of
+        the swipe order. message: a function; when it returns text (or (text, tone)) that
+        replaces the cards. tap: what a tap on empty space opens. head: a function of now
+        returning (name, sub, tone), replacing name, sub and tone.
+        """
+        if head is None:
+
+            def head(now: float) -> Head:
+                s = _call(sub)
+                if source is not None and source.stale():
+                    return name, "stale" if source.at else "waiting", "warn"
+                return name, s, _call(tone)
+
+        msg = None
+        if message is not None:
+
+            def msg() -> tuple[str, str] | None:
+                m = message()
+                return (m, "dim") if isinstance(m, str) else m
+
+        t = Tab(
+            name,
+            head=head,
+            message=msg,
+            visible=visible,
+            tap=_tapper(tap),
+            home_after=(home_after if home_after is not None else self.home_after)
+            if home
+            else None,
+        )
+        self.app.add_tab(t)
+        outer = self._tab, self._tab_source
+        self._tab, self._tab_source = t, source
+        try:
+            yield t
+        finally:
+            self._tab, self._tab_source = outer
+
+    def _add(self, w: Widget) -> Widget:
+        if self._tab is None:
+            raise RuntimeError("cards go inside a tab: with ui.tab('name'): ...")
+        self._tab.add(w)
+        return w
+
+    # -- cards -----------------------------------------------------------------------------
+
+    def stat(
+        self,
+        label: str,
+        value: Live | Value,
+        *,
+        fmt: str | Callable[[Any], str] | None = None,
+        unit: str = "",
+        meter: bool | Live | None = None,
+        lo: float = 0.0,
+        hi: float = 1.0,
+        tone: str | Live | None = None,
+        warn: float | None = None,
+        bad: float | None = None,
+        source: Poller | None = None,
+        size: float | int = 1.0,
+        visible: Callable[[], bool] | None = None,
+        tap: Tap = None,
+    ) -> StatWidget:
+        """A card with a label and a value.
+
+        value: the value or a function returning it; None shows "--". fmt: a format string
+        ("{:.0%}", "{:,.2f}") or a function. unit: put after the value, drawn smaller.
+        meter: True for a bar of the value between lo and hi, or a function returning a
+        fraction. tone: "good", "warn" or "bad" for a status dot ("dim" greys the value), or a
+        function returning one; with warn and/or bad given instead, the dot follows the value
+        (thresholds may run downward, bad below warn, for things like free space). source:
+        greys the card when stale (defaults to the tab's). size: a share of the row (float) or
+        a width in pixels (int). visible: a function; the card hides while false. tap: a page,
+        popup or function returning one, opened by a tap on the card.
+        """
+        src = source if source is not None else self._tab_source
+
+        def read() -> r.Tile:
+            try:
+                v = _call(value)
+                m = meter() if callable(meter) else meter
+                return stat_tile(label, v, fmt, unit, m, lo, hi, _call(tone), warn, bad)
+            except Exception as e:  # noqa: BLE001 - a bad card never takes the display down
+                log.debug("stat %s failed: %s", label, e)
+                return r.Tile(label, "--")
+
+        return self._add(StatWidget(read, source=src, visible=visible, tap=_tapper(tap), size=size))
+
+    def clock(self, fmt: str = "%H:%M", *, size: int = 92, px: int | None = None) -> ClockWidget:
+        """The time, large. fmt: a strftime format. size: width in pixels. px: text size."""
+        return self._add(ClockWidget(size=size, fmt=fmt, px=px))
+
+    def text(
+        self, text: str | Callable[[], str], *, tone: str = "dim", size: float | int = 1.0
+    ) -> MessageWidget:
+        """A line of text on a card."""
+        w = MessageWidget(lambda: str(_call(text)), tone=tone)
+        w.size = size
+        return self._add(w)
+
+    def issues(self, *, size: float | int = 1.0) -> Widget:
+        """The count of issues (see issue()); a tap opens the list."""
+        w = issues_widget(self.issue_list)
+        w.size = size
+        return self._add(w)
+
+    def widget(self, w: Widget) -> Widget:
+        """Any Widget of your own."""
+        return self._add(w)
+
+    # -- popups, alerts and issues ---------------------------------------------------------
+
+    def log(self, name: str, rows: Callable[[], list], **kwargs: Any) -> Callable[[], Log]:
+        """A tap target opening a scrolling log; see Log for rows and options.
+
+        ui.stat("ERRORS", lambda: len(errs()), tap=ui.log("errors", errs))
+        """
+        return lambda: Log(name, rows, **kwargs)
+
+    def alert(
+        self,
+        text: str | Callable[[], str],
+        when: Callable[[], bool],
+        *,
+        sub: str | Callable[[], str] = "",
+        tone: str = "bad",
+        key: str | None = None,
+    ) -> None:
+        """A banner over everything while when() is true, until tapped away. Earlier alerts win.
+        key: what makes it the same alert; a new key shows again after one was tapped away."""
+
+        def banner() -> Banner | None:
+            try:
+                if not when():
+                    return None
+                t = str(_call(text))
+                return Banner(key or t, t, str(_call(sub)), tone)
+            except Exception as e:  # noqa: BLE001
+                log.debug("alert %s failed: %s", text, e)
+                return None
+
+        self.app.add_alert(banner)
+
+    def issue(
+        self, tag: str, find: Callable[[], list[str]], when: Callable[[], bool] | None = None
+    ) -> None:
+        """Things that need a look, counted by issues() and listed when it is tapped. find
+        returns short texts; when, if given, must be true for them to count."""
+
+        def safe() -> list[str]:
+            try:
+                return list(find() or [])
+            except Exception as e:  # noqa: BLE001
+                return [f"could not check: {e}"]
+
+        self.issue_list.add(tag, safe, when)
+
+    # -- running ---------------------------------------------------------------------------
+
+    def frame(self, drag: int | None = None) -> bytes:
+        """The screen now, as 640x48 RGBA bytes."""
+        return self.app.frame(drag)
+
+    def image(self) -> Image.Image:
+        """The screen now, as a Pillow image."""
+        return Image.frombytes("RGBA", (WIDTH, HEIGHT), self.frame())
+
+    def preview(self, path: str | Path | None = None, scale: int = 2) -> Image.Image:
+        """Every tab, one under another, without the device: for seeing a change before
+        running it. Saved to path when given (a PNG, say). Sources are polled once first if
+        they have no value yet."""
+        for s in self.sources:
+            if s.at is None:
+                s.poll_once()
+        app = self.app
+        keep = app.index, list(app.stack)
+        app.stack.clear()
+        app.sync()
+        shots = []
+        for i in range(len(app.pages)):
+            app.index = i
+            shots.append(Image.frombytes("RGBA", (WIDTH, HEIGHT), app.frame()))
+        app.index, app.stack[:] = keep
+        sheet = Image.new("RGBA", (WIDTH, max(1, len(shots)) * (HEIGHT + 4)), (60, 60, 60, 255))
+        for i, shot in enumerate(shots):
+            sheet.paste(shot, (0, i * (HEIGHT + 4)))
+        if scale != 1:
+            sheet = sheet.resize((sheet.width * scale, sheet.height * scale), Image.NEAREST)
+        if path is not None:
+            sheet.save(path)
+        return sheet
+
+    def start(self) -> None:
+        """Start every source's thread."""
+        for s in self.sources:
+            if s._thread is None:
+                s.start()
+
+    def stop(self) -> None:
+        for s in self.sources:
+            s.stop()
+
+    def run(self) -> int:
+        """Start the sources and show the app on the Nexus until it is unplugged. Returns an
+        exit status: 0 when it ran, 2 when no Nexus is connected."""
+        from mycue.run import serve
+
+        logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
+        self.start()
+        try:
+            return serve(self.app, brightness=self.brightness)
+        finally:
+            self.stop()
