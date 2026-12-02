@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The format follows
 
 - `Calibration` corrects the touch panel's x to screen x, defaulting to the fit measured on a
   Nexus. `mycue calibrate` measures your own; pass it to `Display`, `Nexus.open` or `serve`.
+- A tap mark in the top-right corner of every card a tap opens, or in the header when the
+  whole tab is tappable. The theme sets its shape (`tap_mark`: dot, ring, square, diamond,
+  star, finger, none, or a function), `tap_colour` and `tap_size`. It defaults to an accent
+  dot.
 
 ### Changed
 

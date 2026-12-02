@@ -64,7 +64,7 @@ class StatWidget(Widget):
 
     def draw(self, d, left, right, now):
         stale = self.source.stale() if self.source is not None else False
-        r.tile(d, left, right, self.read(), dim=stale)
+        r.tile(d, left, right, self.read(), dim=stale, tappable=self.tappable)
 
     @property
     def tappable(self) -> bool:

@@ -174,6 +174,9 @@ ui = mc.Display(
 )
 ```
 
+The tap mark that shows a card opens something is themeable too: `tap_mark="star"` (or
+`ring`, `square`, `diamond`, `finger`, `none`, or your own function), `tap_colour`, `tap_size`.
+
 Cards take keyword arguments for everything: `fmt`, `unit`, `meter`, `lo`/`hi`,
 `tone`, `warn`/`bad` (which can run downward), `size`, `visible`, `tap` and
 `source`. Tabs take `sub`, `tone`, `visible`, `message`, `tap`, `home` and `head`.
