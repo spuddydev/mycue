@@ -19,7 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from mycue.device import HEIGHT
-from mycue.media import FITS, Picture, Source
+from mycue.media import FITS, Drawable, Picture, Source
 
 Colour = tuple[int, int, int]
 
@@ -116,7 +116,7 @@ class Theme:
 
     # pictures: a background drawn over bg behind everything (a path or a Picture), and how
     # pictures fit their box unless they say (see mycue.media)
-    background: Source | Picture | None = None
+    background: Source | Drawable | None = None
     image_fit: str = "cover"  # one of media.FITS
     image_smooth: bool = True  # False scales with nearest neighbour, for pixel art
     frame_rate: float = 15.0  # the most redraws a second an animation asks for
@@ -182,7 +182,7 @@ class Theme:
         if not 0 <= self.meter_warn <= self.meter_bad:
             raise ValueError("meter_warn must be between 0 and meter_bad")
         if self.background is not None:
-            if not isinstance(self.background, Picture):
+            if not isinstance(self.background, Drawable):
                 object.__setattr__(self, "background", Picture(self.background))
         if self.image_fit not in FITS:
             raise ValueError(f"image_fit must be one of {', '.join(FITS)}")

@@ -28,7 +28,7 @@ from typing import Any
 
 from mycue import render as r
 from mycue.app import Banner, Page
-from mycue.media import Picture
+from mycue.media import Drawable
 from mycue.theme import Theme
 from mycue.widgets import Widget
 
@@ -140,7 +140,7 @@ class Slide(Page):
 
     def __init__(
         self,
-        picture: Picture,
+        picture: Drawable,
         name: str = "slide",
         fit: str | None = None,
         smooth: bool | None = None,

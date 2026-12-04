@@ -173,6 +173,7 @@ Nexus (`build().preview("out.png")`).
 | `pomodoro.py` | a button that starts and stops a 25/5 loop, clocked cards, and a tab alert at each phase change |
 | `now_playing.py` | a track card and one-tap play/pause and next buttons, over a stub player |
 | `stopwatch.py` | the smallest clocked card, with a one-tap start/stop and a two-tap reset |
+| `art.py` | generated art: a pixel heart and a wave on cards, and a starfield page, each painted on a canvas |
 
 ## Make it yours
 

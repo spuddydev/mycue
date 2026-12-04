@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Your own art: `ui.canvas(paint)` paints a card with `paint(canvas, now)`, and
+  `Sketch(paint)` goes anywhere a picture does (a slide, a background). `Canvas` has
+  pixels, lines, rectangles, circles, text and pictures, with `scale` for chunky pixels and
+  `every` for animation. `examples/art.py` shows them.
 - `ui.picture(source)` and `PictureWidget`: a picture or GIF on a card, or edge to edge with
   `card=False`. `ui.slide(source)` and `Slide`: a page that is one picture.
 - Pictures: `Picture(source, fit=, smooth=)` loads a still image or an animated GIF (APNG,
