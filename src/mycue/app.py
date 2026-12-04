@@ -90,14 +90,14 @@ class Banner:
         bang = r.font(17, style="Bold")
         d.text((cx, cy), "!", font=bang, fill=t.bg, anchor="mm")
         tx = cx + 20
-        width = x1 - tx - 60
+        hint = r.font(9, style=t.label_style)
+        width = x1 - tx - 20 - int(d.textlength(self.hint(), font=hint))  # clear of the hint
         size = r.fit(d, self.text, 22, width, style=t.title_style)
         d.text((tx, t.top + (2 if self.sub else 9)), self.text,
                font=r.font(size, style=t.title_style), fill=t.text)  # fmt: skip
         if self.sub:
             sub, ssize = r.clip(d, self.sub, 11, width, style=t.text_style)
             d.text((tx, t.top + 27), sub, font=r.font(ssize, style=t.text_style), fill=t.dim)
-        hint = r.font(9, style=t.label_style)
         d.text((x1 - 10, cy), self.hint(), font=hint, fill=r.mix(colour, t.text, 0.3), anchor="rm")
 
 
