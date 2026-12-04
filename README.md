@@ -15,6 +15,24 @@ eyes drop while you type. mycue talks to it directly over HID and gives you tabs
 between, cards for live numbers, and alerts for when something goes wrong, so a display of
 your own is a short script instead of a project.
 
+- **No iCUE.** mycue drives the device itself.
+- **Easy by default.** One line per card, and a function for anything live.
+- **Configurable all the way down.** Every colour, font, size and timing is a theme field, and
+  every `Display` call is a thin layer over public classes you can use or subclass.
+- **Built for a glance.** Calm cards, status as dots rather than coloured numbers, and stale
+  data greyed out rather than shown as current.
+
+## Compatibility
+
+The Nexus has a 640 x 48 full-colour screen and one-finger touch (taps and left/right swipes),
+and uploads a frame in about 40 ms.
+
+| Platform | Status |
+| --- | --- |
+| macOS 15 (Apple silicon) | Tested, including running on plug-in |
+| Linux | Expected to work with the [udev rule](https://github.com/spuddydev/mycue/blob/main/udev/99-icuenexus.rules); untested |
+| Windows | Untested; Corsair's services may hold the device |
+
 ## Install
 
 ```sh
@@ -52,9 +70,19 @@ ui.alert("Disk nearly full", when=lambda: disk()["free_gb"] < 5)
 ui.run(exit=True)
 ```
 
-Run it with `python app.py` and swipe between the tabs. No Nexus to hand?
-`ui.preview("preview.png")` renders every tab to an image. `mycue test` and `mycue touch 10`
-check that the device answers.
+Run it with `python app.py` and swipe between the tabs; the screen returns home after 30 s.
+No Nexus to hand? `ui.preview("preview.png")` renders every tab to an image.
+
+To check the device answers first:
+
+```sh
+mycue info        # manufacturer, product, serial, firmware
+mycue test        # colour bars on the strip
+mycue touch 10    # tap and swipe; each gesture prints
+```
+
+The [tutorial](https://github.com/spuddydev/mycue/blob/main/docs/tutorial.md) builds this up
+step by step.
 
 ## What else it does
 
@@ -73,8 +101,48 @@ check that the device answers.
 
 Stale data greys out, and a failing source or card never takes the display down.
 
-The [examples](https://github.com/spuddydev/mycue/tree/main/examples) include system
-stats, a website check, a Pomodoro timer, a stopwatch, now-playing buttons and generated art.
+## Make it yours
+
+```python
+ui = mc.Display(
+    theme=mc.Theme.dark(
+        accent="#f97316",
+        font="~/Library/Fonts/Inter.ttf",
+        radius=10,
+        tap_mark="star",
+        background="stars.gif",
+        card_opacity=0.7,
+    ),
+    brightness=60,
+)
+
+with ui.tab("music", theme={"panel": "#2a1848"}):  # one tab's own look
+    ui.button("SKIP", player.skip, confirm=False)
+    ui.picture("cover.png", radius=0)  # one card's own corners
+```
+
+The [Theme reference](https://github.com/spuddydev/mycue/blob/main/docs/reference/theme.md)
+lists every field.
+
+## Run it whenever the Nexus is plugged in
+
+On macOS, one command installs a launchd agent. It starts your app when the Nexus attaches,
+and the app exits when it is unplugged, so nothing runs in between:
+
+```sh
+mycue launchd install com.example.mydisplay -- /path/to/python /path/to/app.py
+```
+
+## Examples
+
+Each runs with `uv run python examples/<name>.py`:
+
+- `hello.py`: the smallest app, a clock and one number
+- `system_stats.py`: this Mac's load, disk and uptime
+- `website_check.py`: a source with retries, a log of checks and an alert
+- `pomodoro.py`, `stopwatch.py`, `now_playing.py`: buttons and clocked cards
+- `custom_widget.py`, `theming.py`: your own widget, and your own look
+- `art.py`: a pixel heart, a wave and a starfield, painted on a canvas
 
 ## Documentation
 
@@ -82,11 +150,6 @@ stats, a website check, a Pomodoro timer, a stopwatch, now-playing buttons and g
 [tutorial](https://github.com/spuddydev/mycue/blob/main/docs/tutorial.md), how-to guides,
 the full reference, and
 [troubleshooting](https://github.com/spuddydev/mycue/blob/main/docs/how-to/install.md#troubleshooting).
-
-## Contributing
-
-Issues and pull requests are welcome, especially reports from Linux, Windows and other
-Corsair devices. See [CONTRIBUTING.md](https://github.com/spuddydev/mycue/blob/main/CONTRIBUTING.md).
 
 ## Credits and license
 
