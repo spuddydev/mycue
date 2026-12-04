@@ -39,10 +39,18 @@ from mycue.app import App, Banner, Page
 from mycue.device import HEIGHT, WIDTH, Calibration
 from mycue.issues import Issues, issues_widget
 from mycue.logpage import Row, ScrollLog
+from mycue.media import Picture, Source
 from mycue.poll import Poller
-from mycue.tabs import Head, Tab
+from mycue.tabs import Head, Slide, Tab
 from mycue.theme import DEFAULT, Theme
-from mycue.widgets import ButtonWidget, ClockWidget, MessageWidget, StatWidget, Widget
+from mycue.widgets import (
+    ButtonWidget,
+    ClockWidget,
+    MessageWidget,
+    PictureWidget,
+    StatWidget,
+    Widget,
+)
 
 log = logging.getLogger(__name__)
 
@@ -276,6 +284,35 @@ class Display:
         finally:
             self._tab, self._tab_source = outer
 
+    def slide(
+        self,
+        source: Source | Picture,
+        name: str = "slide",
+        *,
+        fit: str | None = None,
+        smooth: bool | None = None,
+        home: bool = False,
+        home_after: float | None = None,
+        visible: Callable[[], bool] | None = None,
+        theme: Theme | dict[str, Any] | None = None,
+    ) -> Slide:
+        """A page that is one picture over the whole screen, swiped to in the order made like
+        a tab. home, home_after, visible and theme work as for a tab."""
+        pic = source if isinstance(source, Picture) else Picture(source)
+        s = Slide(
+            pic,
+            name,
+            fit=fit,
+            smooth=smooth,
+            visible=visible,
+            home_after=(home_after if home_after is not None else self._home_after())
+            if home
+            else None,
+            theme=theme,
+        )
+        self.app.add_tab(s)
+        return s
+
     def _home_after(self) -> float | None:
         """The Display's home_after, or the theme's when it was left out."""
         if self.home_after is DEFAULT:
@@ -366,6 +403,23 @@ class Display:
         w = MessageWidget(lambda: str(_call(text)), tone=tone)
         w.size = size
         return self._add(w)
+
+    def picture(
+        self,
+        source: Source | Picture,
+        *,
+        size: float | int = 1.0,
+        card: bool = True,
+        fit: str | None = None,
+        smooth: bool | None = None,
+        visible: Callable[[], bool] | None = None,
+    ) -> PictureWidget:
+        """A picture on a card: a path, bytes, a Pillow image or a Picture; GIFs animate.
+        card=False fills the box with no card. fit and smooth: the Theme's when None."""
+        pic = source if isinstance(source, Picture) else Picture(source)
+        return self._add(
+            PictureWidget(pic, size=size, card=card, fit=fit, smooth=smooth, visible=visible)
+        )
 
     def button(
         self,

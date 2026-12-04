@@ -24,7 +24,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cache
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from mycue.device import HEIGHT, WIDTH
 from mycue.media import Picture
@@ -126,19 +126,32 @@ def picture(
     now: float,
     fit: str | None = None,
     smooth: bool | None = None,
+    radius: int = 0,
 ) -> None:
     """pic drawn over img into box (x0, y0, x1, y1 inclusive), at its frame for now. fit and
-    smooth: the picture's own, else these, else the theme's."""
+    smooth: the picture's own, else these, else the theme's. radius rounds its corners."""
     t = _active
     x0, y0, x1, y1 = box
     fit = pic.fit or fit or t.image_fit
     smooth = pic.smooth if pic.smooth is not None else smooth
     smooth = t.image_smooth if smooth is None else smooth
     frame = pic.image(x1 - x0 + 1, y1 - y0 + 1, now, fit, smooth)
+    if radius:
+        mask = Image.new("L", frame.size)
+        ImageDraw.Draw(mask).rounded_rectangle(
+            [0, 0, frame.width - 1, frame.height - 1], radius=radius, fill=255
+        )
+        frame = frame.copy()
+        frame.putalpha(ImageChops.multiply(frame.getchannel("A"), mask))
     img.alpha_composite(frame, (x0, y0))
     _, after = pic.at(now)
     if after is not None:
         wake(after)
+
+
+def image_of(d: ImageDraw.ImageDraw) -> Image.Image:
+    """The image a Draw draws on: for a widget, whose draw() is given only the Draw."""
+    return d._image  # type: ignore[attr-defined]
 
 
 def backdrop(img: Image.Image, now: float) -> None:
