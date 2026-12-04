@@ -214,6 +214,7 @@ class App:
         self._shown: Alerts | None = None  # whose banner is on screen
         self._marks: dict[int, str] = {}  # page index -> tone of a tab alert waiting there
         self._clock = clock
+        self.wake_in: float | None = None  # seconds until the last frame drawn changes
         self._slide: list[int] | None = None  # from, to, released dx, frames shown
         self._fade: list | None = None  # the image faded from, frames shown
         self._last: bytes | None = None  # the frame last shown
@@ -393,6 +394,7 @@ class App:
 
     def _page_image(self, i: int, now: float) -> Image.Image:
         img, d = r.canvas()
+        r.backdrop(img, now)
         slot = self._tab_slot(self.pages[i])
         b = slot.holding(now, i == self.index, self.banner_timeout) if slot else None
         if b is not None and not (i == self.index and self._alerts.first() is not None):
@@ -413,7 +415,9 @@ class App:
 
     def frame(self, drag: int | None = None) -> bytes:
         with r.using(self.theme):
+            r.take_wake()
             self._last = self._frame(drag)
+            self.wake_in = r.take_wake()
         return self._last
 
     def _frame(self, drag: int | None) -> bytes:
@@ -462,6 +466,7 @@ class App:
     def _render(self, now: float) -> Image.Image:
         """The screen at rest: the banner, or the popup or tab shown."""
         img, d = r.canvas()
+        r.backdrop(img, now)
         banner = self.active_banner()
         if banner is not None:
             banner.draw(img, d, now)

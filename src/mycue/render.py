@@ -27,6 +27,7 @@ from functools import cache
 from PIL import Image, ImageDraw, ImageFont
 
 from mycue.device import HEIGHT, WIDTH
+from mycue.media import Picture
 from mycue.theme import Colour, Theme, system_font
 
 STATUS = {"good", "warn", "bad"}
@@ -97,6 +98,53 @@ def label_font(size: int | None = None) -> ImageFont.FreeTypeFont:
 def canvas() -> tuple[Image.Image, ImageDraw.ImageDraw]:
     img = Image.new("RGBA", (WIDTH, HEIGHT), (*_active.bg, 255))
     return img, ImageDraw.Draw(img)
+
+
+_wake: float | None = None  # seconds until something drawn this frame changes
+
+
+def wake(after: float) -> None:
+    """Ask for a redraw after this many seconds: for anything that moves by itself, such as
+    an animation. The run loop redraws at the earliest asked, and at least once a second;
+    asks sooner than the theme's frame_rate allows wait for it."""
+    global _wake
+    after = max(after, 1 / _active.frame_rate)
+    _wake = after if _wake is None else min(_wake, after)
+
+
+def take_wake() -> float | None:
+    """What the frame just drawn asked for with wake(), clearing it."""
+    global _wake
+    out, _wake = _wake, None
+    return out
+
+
+def picture(
+    img: Image.Image,
+    pic: Picture,
+    box: tuple[int, int, int, int],
+    now: float,
+    fit: str | None = None,
+    smooth: bool | None = None,
+) -> None:
+    """pic drawn over img into box (x0, y0, x1, y1 inclusive), at its frame for now. fit and
+    smooth: the picture's own, else these, else the theme's."""
+    t = _active
+    x0, y0, x1, y1 = box
+    fit = pic.fit or fit or t.image_fit
+    smooth = pic.smooth if pic.smooth is not None else smooth
+    smooth = t.image_smooth if smooth is None else smooth
+    frame = pic.image(x1 - x0 + 1, y1 - y0 + 1, now, fit, smooth)
+    img.alpha_composite(frame, (x0, y0))
+    _, after = pic.at(now)
+    if after is not None:
+        wake(after)
+
+
+def backdrop(img: Image.Image, now: float) -> None:
+    """The theme's background picture over the whole screen, if it has one."""
+    if _active.background is not None:
+        picture(img, _active.background, (0, 0, WIDTH - 1, HEIGHT - 1), now)
 
 
 def to_frame(img: Image.Image) -> bytes:
