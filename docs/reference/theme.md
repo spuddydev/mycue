@@ -34,6 +34,7 @@ tuples. Font paths expand `~`.
 | `margin` | `3` | around the edge of the screen |
 | `gap` | `4` | between cards |
 | `radius` | `6` | card corners |
+| `card_opacity` | `1.0` | 0 to 1; below 1 the surface (or a background) shows through the cards |
 | `title_width` | `66` | the header card, gap included; 0 for none |
 | `meter_height` | `3` | bar thickness |
 | `tap_mark` | `'dot'` | what marks a card a tap opens: `dot`, `ring`, `square`, `diamond`, `star`, `finger`, `none`, or a function |
@@ -72,6 +73,19 @@ the argument out is what takes the theme's: its default is `mycue.theme.DEFAULT`
 `font`, `mono_font` and `value_font` are None by default, which means the system font. The
 `*_style` fields name an instance of a variable font. Sizes are the largest the text may be,
 and text shrinks to fit its card.
+
+## One tab's theme
+
+A tab can draw in a theme of its own: a whole `Theme`, or a dict of fields changed from the
+app's. The rest of the app, its banners and page dots keep the app's theme.
+
+```python
+with ui.tab("music", theme={"bg": "#1a1030", "panel": "#2a1848", "card_opacity": 0.7}):
+    ...
+```
+
+`margin` and `gap` change there too. Cards keep their text at fixed offsets, so a margin over
+about 4 crowds the label onto the value.
 
 ## The tap mark
 

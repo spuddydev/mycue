@@ -229,6 +229,7 @@ class Display:
         visible: Callable[[], bool] | None = None,
         message: Callable[[], str | tuple[str, str] | None] | None = None,
         head: Callable[[float], Head] | None = None,
+        theme: Theme | dict[str, Any] | None = None,
     ) -> Iterator[Tab]:
         """A tab, swiped to in the order made; cards made inside the with block go in it.
 
@@ -238,7 +239,9 @@ class Display:
         colour, a tone name or a function. visible: a function; while false the tab is out of
         the swipe order. message: a function; when it returns text (or (text, tone)) that
         replaces the cards. head: a function of now returning (name, sub, tone), replacing
-        name, sub and tone. A tab opens nothing itself: give it a card with tap= for that.
+        name, sub and tone. theme: a Theme, or a dict of Theme fields this tab changes, such
+        as bg, panel, card_opacity, margin and gap. A tab opens nothing itself: give it a card
+        with tap= for that.
         """
         if head is None:
 
@@ -263,6 +266,7 @@ class Display:
             home_after=(home_after if home_after is not None else self._home_after())
             if home
             else None,
+            theme=theme,
         )
         self.app.add_tab(t)
         outer = self._tab, self._tab_source

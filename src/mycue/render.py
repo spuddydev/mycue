@@ -160,7 +160,17 @@ def meter_colour(level: str) -> Colour:
 
 def card(d: ImageDraw.ImageDraw, x0: int, x1: int, fill: Colour | None = None) -> None:
     t = _active
-    d.rounded_rectangle([x0, t.top, x1, t.bottom], radius=t.radius, fill=fill or t.panel)
+    fill = fill or t.panel
+    if t.card_opacity >= 1:
+        d.rounded_rectangle([x0, t.top, x1, t.bottom], radius=t.radius, fill=fill)
+        return
+    # a mask at the opacity blends the card over what is already drawn
+    mask = Image.new("L", (x1 - x0 + 1, t.bottom - t.top + 1))
+    alpha = round(255 * t.card_opacity)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [0, 0, x1 - x0, t.bottom - t.top], radius=t.radius, fill=alpha
+    )
+    d.bitmap((x0, t.top), mask, fill=fill)
 
 
 def meter(d: ImageDraw.ImageDraw, x0: int, x1: int, y: int, frac: float) -> None:
