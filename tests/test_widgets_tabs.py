@@ -1,3 +1,5 @@
+import pytest
+
 from mycue import render as r
 from mycue.app import Page
 from mycue.poll import Poller
@@ -259,3 +261,40 @@ def test_ui_button_goes_in_the_tab():
     with ui.tab("t") as tab:
         b = ui.button("GO", lambda: None, confirm=False, text="start")
     assert tab.widgets == [b] and b.text == "start" and not b.confirm
+
+
+def test_tab_theme_changes_colours_and_layout():
+    from PIL import Image
+
+    from mycue import App, MessageWidget, Theme
+
+    app = App(theme=Theme())
+    app.add_tab(Tab("a", [MessageWidget(lambda: "hi")]))
+    app.add_tab(Tab("b", [MessageWidget(lambda: "hi")], theme={"bg": "#203040", "margin": 6}))
+    plain = Image.frombytes("RGBA", (640, 48), app.frame())
+    assert plain.getpixel((0, 0))[:3] == (0, 0, 0)
+    app.index = 1
+    styled = Image.frombytes("RGBA", (640, 48), app.frame())
+    assert styled.getpixel((0, 0))[:3] == (0x20, 0x30, 0x40)
+    assert styled.getpixel((4, 4))[:3] == (0x20, 0x30, 0x40)  # inside the wider margin
+    assert app.theme.bg == (0, 0, 0)  # the app's theme is untouched
+
+
+def test_tab_theme_rejects_unknown_fields():
+    with pytest.raises(TypeError):
+        Tab("a", [], theme={"nope": 1})
+
+
+def test_card_opacity_shows_the_surface_through():
+    from mycue import Theme
+    from mycue import render as r
+
+    t = Theme(bg="#ff0000", panel="#000000", card_opacity=0.5)
+    with r.using(t):
+        img, d = r.canvas()
+        r.card(d, 100, 200)
+    red = img.getpixel((150, 24))[0]
+    assert 120 < red < 136
+    assert img.getpixel((150, 24))[3] == 255
+    with pytest.raises(ValueError):
+        Theme(card_opacity=1.5)

@@ -111,6 +111,7 @@ class Theme:
     margin: int = 3  # around the edge of the screen
     gap: int = 4  # between cards
     radius: int = 6  # card corners
+    card_opacity: float = 1.0  # 0 to 1: below 1 the background shows through the cards
     title_width: int = 66  # the header card, gap included; 0 for none
     meter_height: int = 3
 
@@ -172,6 +173,8 @@ class Theme:
                 object.__setattr__(self, name, os.path.expanduser(str(path)))
         if not 0 <= self.meter_warn <= self.meter_bad:
             raise ValueError("meter_warn must be between 0 and meter_bad")
+        if not 0 <= self.card_opacity <= 1:
+            raise ValueError("card_opacity must be between 0 and 1")
         if self.slide_frames < 1 or self.fade_frames < 1:
             raise ValueError("slide_frames and fade_frames must be at least 1")
         unknown = set(self.popup_exits) - set(POPUP_EXITS)

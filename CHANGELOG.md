@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A tab can have its own theme: `Tab(theme=)` and `ui.tab(theme=)` take a `Theme` or a dict
+  of fields to change, such as `bg`, `panel`, `card_opacity`, `margin` and `gap`.
+- `Theme.card_opacity` (default 1.0, opaque) lets the surface show through cards.
 - Tab alerts: `ui.alert(..., tab=True)` and `Tab.add_alert`. The banner shows only on its
   tab, a swipe can leave it, and the tab's page dot takes its colour meanwhile.
   `switch=True` (or `Theme.alert_switch`) jumps to the tab when it starts. App-wide alerts

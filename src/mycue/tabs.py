@@ -14,14 +14,21 @@ home_after makes a tab home: after that many seconds untouched anywhere else, po
 included, the screen fades to black and back in on it.
 
     Tab("home", [...], home_after=30)
+
+theme restyles one tab: a Theme, or a dict of Theme fields changed from the app's, such as
+its colours (bg for the surface, panel for the cards), card_opacity, margin and gap.
+
+    Tab("music", [...], theme={"bg": "#1a1030", "panel": "#2a1848"})
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from mycue import render as r
 from mycue.app import Banner, Page
+from mycue.theme import Theme
 from mycue.widgets import Widget
 
 Head = tuple[str, str, str]  # name, sub line, tone ("accent", or "warn" for trouble)
@@ -37,8 +44,13 @@ class Tab(Page):
         message: Callable[[], tuple[str, str] | None] | None = None,
         visible: Callable[[], bool] | None = None,
         home_after: float | None = None,
+        theme: Theme | Mapping[str, Any] | None = None,
     ) -> None:
         self.name, self.home_after = name, home_after
+        if isinstance(theme, Mapping):
+            Theme().replace(**theme)  # unknown fields and bad values fail here, not mid-frame
+        self._theme = theme
+        self._styled: tuple[Theme, Theme] | None = None  # (app theme, this tab's) cached
         self.widgets = list(widgets or [])
         self._head, self.sub, self._message = head, sub, message
         self._visible = visible
@@ -61,7 +73,27 @@ class Tab(Page):
     def head(self, now: float) -> Head:
         return self._head(now) if self._head else (self.name, self.sub, "accent")
 
+    def theme(self) -> Theme:
+        """The theme this tab draws in: its own, or the app's with its changes."""
+        base = r.theme()
+        if self._theme is None:
+            return base
+        if isinstance(self._theme, Theme):
+            return self._theme
+        if self._styled is None or self._styled[0] is not base:
+            self._styled = (base, base.replace(**self._theme))
+        return self._styled[1]
+
     def draw(self, img, d, now):
+        t = self.theme()
+        if t is r.theme():
+            self._draw(img, d, now)
+            return
+        with r.using(t):
+            d.rectangle([0, 0, r.WIDTH, r.HEIGHT], fill=t.bg)
+            self._draw(img, d, now)
+
+    def _draw(self, img, d, now):
         name, sub, tone = self.head(now)
         r.title(d, name, sub, tone=tone)
         msg = self._message() if self._message else None
@@ -79,7 +111,8 @@ class Tab(Page):
 
     def hit(self, x: int) -> Widget | None:
         """The widget a tap at x means: the card it lands on, or in a gap or past an edge the
-        nearest card. None over the header, or when nothing is laid out."""
+        nearest card. None over the header, or when nothing is laid out. Laid out in the
+        theme in use: tap() calls it in the tab's."""
         if not self._boxes or x < r.content_left() - r.theme().gap // 2:
             return None
 
@@ -90,5 +123,6 @@ class Tab(Page):
         return min(self._boxes, key=lambda wb: miss(wb[1]))[0]
 
     def tap(self, x: int, now: float = 0.0) -> Page | None:
-        w = self.hit(x)
-        return w.tap(x, now) if w is not None and w.tappable else None
+        with r.using(self.theme()):
+            w = self.hit(x)
+            return w.tap(x, now) if w is not None and w.tappable else None
