@@ -22,7 +22,7 @@ from PIL import ImageDraw
 from mycue import poll
 from mycue import render as r
 from mycue.app import Page
-from mycue.media import Picture
+from mycue.media import Drawable
 from mycue.poll import Poller
 
 log = logging.getLogger(__name__)
@@ -216,7 +216,7 @@ class PictureWidget(Widget):
 
     def __init__(
         self,
-        picture: Picture,
+        picture: Drawable,
         size: float | int = 1.0,
         card: bool = True,
         fit: str | None = None,

@@ -66,6 +66,14 @@ seconds to the next; `image(w, h, now, fit, smooth)` that frame fitted to a box,
 `render.picture(img, pic, box, now, fit=None, smooth=None, radius=0)` draws one, asking for
 the redraw its next frame needs with `render.wake(seconds)`.
 
+## Canvas and Sketch
+
+`Sketch(paint, scale=1, every=None)` (in `mycue.canvas`) is a picture painted by
+`paint(canvas, now)`: use it anywhere a `Picture` goes (a `PictureWidget`, a `Slide`, or
+`Theme.background`). `Canvas(width, height)` is what it paints: `pixel`, `get`, `line`,
+`rect`, `circle`, `text`, `image`, `clear`, and `img` and `draw` for Pillow. Both are
+subclasses of `media.Drawable`: `at(now)` and `image(w, h, now, fit, smooth)`.
+
 ## Widget
 
 The base of one card. `size` is a float share of the row (default 1.0) or an int width in

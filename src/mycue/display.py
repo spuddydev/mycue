@@ -36,10 +36,11 @@ from PIL import Image
 
 from mycue import render as r
 from mycue.app import App, Banner, Page
+from mycue.canvas import Canvas, Sketch
 from mycue.device import HEIGHT, WIDTH, Calibration
 from mycue.issues import Issues, issues_widget
 from mycue.logpage import Row, ScrollLog
-from mycue.media import Picture, Source
+from mycue.media import Drawable, Picture, Source
 from mycue.poll import Poller
 from mycue.tabs import Head, Slide, Tab
 from mycue.theme import DEFAULT, Theme
@@ -286,7 +287,7 @@ class Display:
 
     def slide(
         self,
-        source: Source | Picture,
+        source: Source | Drawable,
         name: str = "slide",
         *,
         fit: str | None = None,
@@ -298,7 +299,7 @@ class Display:
     ) -> Slide:
         """A page that is one picture over the whole screen, swiped to in the order made like
         a tab. home, home_after, visible and theme work as for a tab."""
-        pic = source if isinstance(source, Picture) else Picture(source)
+        pic = source if isinstance(source, Drawable) else Picture(source)
         s = Slide(
             pic,
             name,
@@ -406,7 +407,7 @@ class Display:
 
     def picture(
         self,
-        source: Source | Picture,
+        source: Source | Drawable,
         *,
         size: float | int = 1.0,
         card: bool = True,
@@ -416,10 +417,26 @@ class Display:
     ) -> PictureWidget:
         """A picture on a card: a path, bytes, a Pillow image or a Picture; GIFs animate.
         card=False fills the box with no card. fit and smooth: the Theme's when None."""
-        pic = source if isinstance(source, Picture) else Picture(source)
+        pic = source if isinstance(source, Drawable) else Picture(source)
         return self._add(
             PictureWidget(pic, size=size, card=card, fit=fit, smooth=smooth, visible=visible)
         )
+
+    def canvas(
+        self,
+        paint: Callable[[Canvas, float], object],
+        *,
+        scale: int = 1,
+        every: float | None = None,
+        size: float | int = 1.0,
+        card: bool = True,
+        visible: Callable[[], bool] | None = None,
+    ) -> PictureWidget:
+        """A card you paint: paint(canvas, now) draws on a clear Canvas the card's size (see
+        mycue.canvas). scale paints at 1/scale the size, scaled up crisply; every redraws it
+        that often, for animation. card=False paints to the box's edges."""
+        sketch = Sketch(paint, scale=scale, every=every)
+        return self._add(PictureWidget(sketch, size=size, card=card, visible=visible))
 
     def button(
         self,

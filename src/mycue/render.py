@@ -27,7 +27,7 @@ from functools import cache
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from mycue.device import HEIGHT, WIDTH
-from mycue.media import Picture
+from mycue.media import Drawable
 from mycue.theme import Colour, Theme, system_font
 
 STATUS = {"good", "warn", "bad"}
@@ -121,7 +121,7 @@ def take_wake() -> float | None:
 
 def picture(
     img: Image.Image,
-    pic: Picture,
+    pic: Drawable,
     box: tuple[int, int, int, int],
     now: float,
     fit: str | None = None,
@@ -132,8 +132,9 @@ def picture(
     smooth: the picture's own, else these, else the theme's. radius rounds its corners."""
     t = _active
     x0, y0, x1, y1 = box
-    fit = pic.fit or fit or t.image_fit
-    smooth = pic.smooth if pic.smooth is not None else smooth
+    fit = getattr(pic, "fit", None) or fit or t.image_fit
+    own = getattr(pic, "smooth", None)
+    smooth = own if own is not None else smooth
     smooth = t.image_smooth if smooth is None else smooth
     frame = pic.image(x1 - x0 + 1, y1 - y0 + 1, now, fit, smooth)
     if radius:

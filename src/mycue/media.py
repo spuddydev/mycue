@@ -33,7 +33,20 @@ MIN_FRAME_S = 0.02  # GIFs that say 0 ms mean "as fast as you can"; browsers use
 Source = str | PathLike | bytes | Image.Image
 
 
-class Picture:
+class Drawable:
+    """Anything drawn into a box like a picture: a Picture, or a canvas.Sketch.
+
+    at(now) gives (frame, seconds until it changes or None); image(w, h, now, fit, smooth)
+    gives that frame as an RGBA image of w x h."""
+
+    def at(self, now: float) -> tuple[int, float | None]:
+        return 0, None
+
+    def image(self, w: int, h: int, now: float, fit: str = "cover", smooth: bool = True):
+        raise NotImplementedError
+
+
+class Picture(Drawable):
     def __init__(self, source: Source, fit: str | None = None, smooth: bool | None = None):
         if fit is not None and fit not in FITS:
             raise ValueError(f"fit must be one of {', '.join(FITS)}")

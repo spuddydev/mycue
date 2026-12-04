@@ -124,6 +124,13 @@ ui.button("LIGHTS", toggle_lights, confirm=False, text="toggle")
 A picture on a card; GIFs animate. `card=False` fills the box with no card. `fit` and
 `smooth` fall back to the Theme's `image_fit` and `image_smooth`.
 
+### `canvas(paint, *, scale=1, every=None, size=1.0, card=True, visible=None) -> PictureWidget`
+
+A card you paint: `paint(canvas, now)` draws on a clear `Canvas` of the card's size. `scale`
+paints at 1/scale the size, scaled up crisply; `every` redraws it that often. See
+[pictures](../how-to/pictures.md#painting-your-own). For a whole page,
+`slide(Sketch(paint))`.
+
 ### `widget(w) -> Widget`
 
 Adds any [Widget](framework.md#widget).
