@@ -22,6 +22,7 @@ from PIL import ImageDraw
 from mycue import poll
 from mycue import render as r
 from mycue.app import Page
+from mycue.media import Picture
 from mycue.poll import Poller
 
 log = logging.getLogger(__name__)
@@ -204,3 +205,34 @@ class ButtonWidget(Widget):
             "failed": ("failed", "bad"),
         }[self.state]
         r.tile(d, left, right, r.Tile(self.label, value, tone=tone), tappable=self.tappable)
+
+
+class PictureWidget(Widget):
+    """A picture on a card: a still or an animated GIF (see mycue.media).
+
+    card=False drops the card, so the picture fills the box to the edges with square corners.
+    fit and smooth: the picture's own, else these, else the Theme's (image_fit, image_smooth).
+    """
+
+    def __init__(
+        self,
+        picture: Picture,
+        size: float | int = 1.0,
+        card: bool = True,
+        fit: str | None = None,
+        smooth: bool | None = None,
+        visible: Callable[[], bool] | None = None,
+    ) -> None:
+        self.picture, self.size, self.card = picture, size, card
+        self.fit, self.smooth, self._visible = fit, smooth, visible
+
+    def visible(self) -> bool:
+        return self._visible() if self._visible else True
+
+    def draw(self, d, left, right, now):
+        t = r.theme()
+        if self.card:
+            r.card(d, left, right)
+        box = (left, t.top, right, t.bottom)
+        radius = t.radius if self.card else 0
+        r.picture(r.image_of(d), self.picture, box, now, self.fit, self.smooth, radius)

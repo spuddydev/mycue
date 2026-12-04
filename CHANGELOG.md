@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `ui.picture(source)` and `PictureWidget`: a picture or GIF on a card, or edge to edge with
+  `card=False`. `ui.slide(source)` and `Slide`: a page that is one picture.
 - Pictures: `Picture(source, fit=, smooth=)` loads a still image or an animated GIF (APNG,
   WebP), fitted to its box by `cover`, `contain`, `stretch`, `tile` or `none`.
   `Theme.background` draws one behind everything, and a tab's theme can set its own.

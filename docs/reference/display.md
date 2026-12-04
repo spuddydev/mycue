@@ -27,7 +27,7 @@ returns the latest value, None before the first. `name` defaults to the function
 seconds between tries (`every` when None). The thread starts in `run()` (or `start()`). See
 [Poller](framework.md#poller).
 
-## `tab(name, sub="", *, source=None, home=False, home_after=None, tone="accent", visible=None, message=None, head=None)`
+## `tab(name, sub="", *, source=None, home=False, home_after=None, tone="accent", visible=None, message=None, head=None, theme=None)`
 
 A context manager. Cards made inside the `with` block go into this tab. It yields the
 [Tab](framework.md#tab).
@@ -43,8 +43,15 @@ A context manager. Cards made inside the `with` block go into this tab. It yield
 | `visible` | a function; while false the tab is out of the swipe order |
 | `message` | a function; when it returns text (or `(text, tone)`), that replaces the cards |
 | `head` | `f(now) -> (name, sub, tone)`, which replaces name, sub, tone and the stale handling |
+| `theme` | a `Theme`, or a dict of Theme fields this tab changes (`bg`, `panel`, `background`, `card_opacity`, `margin`, `gap`, ...) |
 
 Tabs swipe in the order they were made.
+
+## `slide(source, name="slide", *, fit=None, smooth=None, home=False, home_after=None, visible=None, theme=None) -> Slide`
+
+A page that is one picture over the whole screen: a path, bytes, a Pillow image or a
+`Picture`. It swipes like a tab and opens nothing. `fit` and `smooth` fall back to the
+Theme's; the rest work as for `tab`. See [pictures](../how-to/pictures.md).
 
 ## Cards
 
@@ -111,6 +118,11 @@ mycue runs functions, not commands: to run a script, call `subprocess.run(..., c
 ui.button("BACKUP", lambda: subprocess.run(["./backup.sh"], check=True, timeout=600))
 ui.button("LIGHTS", toggle_lights, confirm=False, text="toggle")
 ```
+
+### `picture(source, *, size=1.0, card=True, fit=None, smooth=None, visible=None) -> PictureWidget`
+
+A picture on a card; GIFs animate. `card=False` fills the box with no card. `fit` and
+`smooth` fall back to the Theme's `image_fit` and `image_smooth`.
 
 ### `widget(w) -> Widget`
 

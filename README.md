@@ -248,7 +248,7 @@ The full docs are at **[spuddydev.github.io/mycue](https://spuddydev.github.io/m
 - **Tutorial**: [your first display](https://github.com/spuddydev/mycue/blob/main/docs/tutorial.md)
 - **How-to**: [install](https://github.com/spuddydev/mycue/blob/main/docs/how-to/install.md), [live data](https://github.com/spuddydev/mycue/blob/main/docs/how-to/data-sources.md),
   [theming](https://github.com/spuddydev/mycue/blob/main/docs/how-to/theming.md), [popups, alerts and issues](https://github.com/spuddydev/mycue/blob/main/docs/how-to/popups-alerts-issues.md),
-  [custom widgets](https://github.com/spuddydev/mycue/blob/main/docs/how-to/custom-widgets.md), [run on plug-in](https://github.com/spuddydev/mycue/blob/main/docs/how-to/run-on-plug-in.md)
+  [pictures and GIFs](https://github.com/spuddydev/mycue/blob/main/docs/how-to/pictures.md), [custom widgets](https://github.com/spuddydev/mycue/blob/main/docs/how-to/custom-widgets.md), [run on plug-in](https://github.com/spuddydev/mycue/blob/main/docs/how-to/run-on-plug-in.md)
 - **Reference**: [Display](https://github.com/spuddydev/mycue/blob/main/docs/reference/display.md), [Theme](https://github.com/spuddydev/mycue/blob/main/docs/reference/theme.md),
   [framework](https://github.com/spuddydev/mycue/blob/main/docs/reference/framework.md), [device and protocol](https://github.com/spuddydev/mycue/blob/main/docs/reference/device.md),
   [CLI](https://github.com/spuddydev/mycue/blob/main/docs/reference/cli.md)

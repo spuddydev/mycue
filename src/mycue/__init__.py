@@ -10,9 +10,16 @@ from mycue.poll import Poller
 from mycue.popup import Popup
 from mycue.render import Tile
 from mycue.run import run, serve
-from mycue.tabs import Tab
+from mycue.tabs import Slide, Tab
 from mycue.theme import Theme
-from mycue.widgets import ButtonWidget, ClockWidget, MessageWidget, StatWidget, Widget
+from mycue.widgets import (
+    ButtonWidget,
+    ClockWidget,
+    MessageWidget,
+    PictureWidget,
+    StatWidget,
+    Widget,
+)
 
 __version__ = "0.1.0"
 
@@ -33,10 +40,12 @@ __all__ = [
     "NexusNotFound",
     "Page",
     "Picture",
+    "PictureWidget",
     "Popup",
     "Poller",
     "Row",
     "ScrollLog",
+    "Slide",
     "StatWidget",
     "Tab",
     "Theme",

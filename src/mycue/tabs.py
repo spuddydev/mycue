@@ -28,6 +28,7 @@ from typing import Any
 
 from mycue import render as r
 from mycue.app import Banner, Page
+from mycue.media import Picture
 from mycue.theme import Theme
 from mycue.widgets import Widget
 
@@ -127,3 +128,38 @@ class Tab(Page):
         with r.using(self.theme()):
             w = self.hit(x)
             return w.tap(x, now) if w is not None and w.tappable else None
+
+
+class Slide(Page):
+    """A page that is one picture over the whole screen, with no header or cards: a still or
+    an animated GIF swiped to like a tab. It opens nothing when tapped.
+
+    fit and smooth: the picture's own, else these, else the Theme's. visible and home_after
+    work as for a Tab. theme, as for a Tab, sets the colours and background behind it.
+    """
+
+    def __init__(
+        self,
+        picture: Picture,
+        name: str = "slide",
+        fit: str | None = None,
+        smooth: bool | None = None,
+        visible: Callable[[], bool] | None = None,
+        home_after: float | None = None,
+        theme: Theme | Mapping[str, Any] | None = None,
+    ) -> None:
+        self.picture, self.name, self.fit, self.smooth = picture, name, fit, smooth
+        self._visible, self.home_after = visible, home_after
+        self._tab = Tab(name, theme=theme)  # for the theme it draws in
+
+    def visible(self) -> bool:
+        return self._visible() if self._visible else True
+
+    def draw(self, img, d, now):
+        t = self._tab.theme()
+        with r.using(t):
+            if self._tab._theme is not None:  # the app drew its own background
+                d.rectangle([0, 0, r.WIDTH, r.HEIGHT], fill=t.bg)
+                r.backdrop(img, now)
+            r.picture(img, self.picture, (0, 0, r.WIDTH - 1, r.HEIGHT - 1), now, self.fit,
+                      self.smooth)  # fmt: skip

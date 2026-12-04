@@ -94,3 +94,56 @@ def test_wake_takes_the_earliest():
         r.wake(0.2)
         assert r.take_wake() == pytest.approx(0.2)
         assert r.take_wake() is None
+
+
+def frame_of(app):
+    return Image.frombytes("RGBA", (640, 48), app.frame())
+
+
+def test_picture_card_fills_its_card_with_rounded_corners():
+    from mycue import PictureWidget
+
+    app = App(theme=Theme())
+    pic = Picture(Image.new("RGB", (8, 8), (0, 200, 0)))
+    app.add_tab(Tab("a", [PictureWidget(pic)]))
+    img = frame_of(app)
+    t = app.theme
+    left = t.title_width
+    assert img.getpixel((left + 20, 24))[:3] == (0, 200, 0)
+    assert img.getpixel((left, t.top))[:3] == (0, 0, 0)  # the corner is rounded off
+
+
+def test_picture_without_card_reaches_the_corner():
+    from mycue import PictureWidget
+
+    app = App(theme=Theme())
+    pic = Picture(Image.new("RGB", (8, 8), (0, 200, 0)))
+    app.add_tab(Tab("a", [PictureWidget(pic, card=False)]))
+    t = app.theme
+    assert frame_of(app).getpixel((t.title_width, t.top))[:3] == (0, 200, 0)
+
+
+def test_slide_is_the_whole_screen_and_animates():
+    from mycue import Slide
+
+    app = App(theme=Theme(), clock=lambda: 0.0)
+    app.add_tab(Slide(Picture(gif([(0, 0, 200), (200, 0, 0)]))))
+    img = frame_of(app)
+    assert img.getpixel((0, 0))[:3] == (0, 0, 200)
+    assert img.getpixel((639, 47))[:3] == (0, 0, 200)
+    assert app.wake_in is not None
+    assert app.current.tap(100) is None
+
+
+def test_display_picture_and_slide():
+    from mycue import Display, PictureWidget, Slide
+
+    ui = Display(theme=Theme())
+    with pytest.raises(RuntimeError):
+        ui.picture(Image.new("RGB", (2, 2)))
+    with ui.tab("a"):
+        w = ui.picture(Image.new("RGB", (2, 2)), size=60, fit="contain")
+    s = ui.slide(Image.new("RGB", (2, 2)), "art", home=True)
+    assert isinstance(w, PictureWidget) and w.size == 60
+    assert isinstance(s, Slide) and s.home_after == ui.app.theme.home_after
+    assert ui.app.pages[-1] is s

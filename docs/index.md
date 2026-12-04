@@ -15,6 +15,7 @@ right now.
 - [Show live data](how-to/data-sources.md): sources, staleness, formatting, thresholds.
 - [Change the look](how-to/theming.md): colours, fonts, sizes, presets.
 - [Popups, alerts and issues](how-to/popups-alerts-issues.md): taps, logs, banners.
+- [Pictures, GIFs and backgrounds](how-to/pictures.md): images on cards, slides, backgrounds.
 - [Write your own widget](how-to/custom-widgets.md): draw anything in a card.
 - [Run it whenever the Nexus is plugged in](how-to/run-on-plug-in.md): launchd on macOS.
 

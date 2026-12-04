@@ -41,7 +41,7 @@ The base of everything shown full screen. Override any of these:
 
 ## Tab
 
-`Tab(name, widgets=None, head=None, sub="", message=None, visible=None, home_after=None)`
+`Tab(name, widgets=None, head=None, sub="", message=None, visible=None, home_after=None, theme=None)`
 
 A header card and a row of widgets. It lays out its visible widgets by `size`. A tap goes to
 the card under the finger (in a gap or past an edge, the nearest card) and does nothing on a
@@ -49,7 +49,22 @@ card that isn't tappable or on the header; the tab opens nothing itself. `hit(x)
 returns `(name, sub, tone)`. `message()` returns `(text, tone)` to replace the widgets, or
 None. `add(widget)` appends a widget. `add_alert(fn)` adds an alert for this tab alone (see
 `alert(tab=True)` in the [Display](display.md) reference). With `home_after`, the tab is home (see
-[Display](display.md)).
+[Display](display.md)). `theme` is a `Theme`, or a dict of fields changed from the app's,
+that this tab draws and lays out in; `theme()` returns it.
+
+## Slide
+
+`Slide(picture, name="slide", fit=None, smooth=None, visible=None, home_after=None, theme=None)`
+
+A page that is one `Picture` over the whole screen, with no header or cards.
+
+## Picture
+
+`Picture(source, fit=None, smooth=None)` (in `mycue.media`) loads a still or an animated GIF,
+APNG or WebP from a path, bytes or a Pillow image. `at(now)` gives the frame shown and the
+seconds to the next; `image(w, h, now, fit, smooth)` that frame fitted to a box, cached.
+`render.picture(img, pic, box, now, fit=None, smooth=None, radius=0)` draws one, asking for
+the redraw its next frame needs with `render.wake(seconds)`.
 
 ## Widget
 
@@ -65,6 +80,7 @@ does (tappable only with a `tap`).
 | `ClockWidget(size=92, fmt=None, px=None)` | the time, in `fmt` or `Theme.clock_format` |
 | `ButtonWidget(label, action, confirm=True, text="run", visible=None, size=1.0, arm_for=3.0, show_for=5.0)` | runs `action()` on a thread when tapped (twice with `confirm`, within `arm_for` s); shows idle, armed, running, then done or failed for `show_for` s. `state` and `error` say where it is |
 | `MessageWidget(text, tone=None)` | `text()` on a card, in `tone` or `Theme.text_tone` |
+| `PictureWidget(picture, size=1.0, card=True, fit=None, smooth=None, visible=None)` | a `Picture` on a card, or edge to edge with `card=False` |
 
 `Tile(label, value, frac=None, tone="text")`: `frac` (0 to 1) draws a meter. A `tone` of good,
 warn or bad draws a dot, and dim greys the value.
