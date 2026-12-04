@@ -50,7 +50,9 @@ or `"fade"`. A popup never opens another popup.
 ui.alert("Disk almost full", when=lambda: free() < 5, sub="under 5 GB", tone="bad")
 ```
 
-While `when()` is true, a banner covers the screen. A tap hides it. So does `banner_timeout`
+While `when()` is true, a banner covers the screen. Two taps hide it (one with
+`confirm=False`, or for every alert with `Theme(alert_confirm=False)`), and so does
+`dismiss=` returning true. So does `banner_timeout`
 (60 s, a `Display` argument; None waits for the tap). After that it stays hidden until it
 stops holding, or until its text (or `key=`) changes. When several alerts hold, the first one
 added wins.

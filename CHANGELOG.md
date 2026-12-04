@@ -9,8 +9,12 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Buttons: `ui.button(label, action)` and `ButtonWidget` run a function when tapped, on a
-  thread of their own, and show running, then done or failed. `confirm=True` (the default)
-  takes a second tap within 3 s, so brushing the strip runs nothing.
+  thread of their own, and show running, then done or failed. With confirm (the default)
+  a second tap within 3 s runs it, so brushing the strip runs nothing.
+- Theme fields for behaviour, each overridable per item: `confirm_for`, `alert_confirm`,
+  `button_confirm`, `button_show_for`.
+- `ui.alert(..., confirm=, dismiss=)` and the same on `Banner`: confirm off hides on one
+  tap; `dismiss` is a function that hides the banner as if tapped.
 - `tap_when=` on `StatWidget` and `ui.stat`: a tap target that is live, and
   marked, only while a function is true, so a card whose log would be empty is not tappable.
   The issues count uses it: no mark and no tap while there are no issues.
@@ -32,6 +36,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- A banner hides on a second tap by default, the first saying "tap again to hide", so a
+  stray touch can't clear an alert. `Theme(alert_confirm=False)` or `confirm=False` restores
+  one tap.
 - A stat card greys out while any source it reads is stale, found by noting which sources'
   `.value` it touches as it draws; `source=` is no longer needed for that.
 

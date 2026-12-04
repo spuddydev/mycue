@@ -95,11 +95,12 @@ A line of text, or a function returning one.
 
 The number of issues. A tap opens the list.
 
-### `button(label, action, *, confirm=True, text="run", size=1.0, visible=None) -> ButtonWidget`
+### `button(label, action, *, confirm=None, text="run", size=1.0, visible=None) -> ButtonWidget`
 
 A card that runs `action()` when tapped, on a thread of its own so the screen keeps drawing.
-With `confirm`, the first tap arms it ("tap again", amber dot) and a second tap within 3 s
-runs it, so brushing the strip runs nothing; `confirm=False` runs on one tap. The card says
+With `confirm`, the first tap arms it ("tap again", amber dot) and a second tap within
+`Theme.confirm_for` (3 s) runs it, so brushing the strip runs nothing; `confirm=False` runs
+on one tap, and None takes `Theme.button_confirm` (on). The card says
 `text` while idle, "running" while the action runs (taps do nothing then), and "done" or
 "failed" for 5 s after. A raise is a failure, logged with its error and kept in `.error`.
 
@@ -123,11 +124,16 @@ Returns a tap target that opens a `mycue.Log`. `rows()` returns strings, `(tag, 
 `(tag, text, tone)` or `Row`s. Strings and pairs take `tone`. `problem()` returns text
 explaining why there are no rows, shown in amber.
 
-### `alert(text, when, *, sub="", tone="bad", key=None)`
+### `alert(text, when, *, sub="", tone="bad", key=None, confirm=None, dismiss=None)`
 
 A banner while `when()` is true. `text` and `sub` may be functions. `key` decides whether this
 is the same alert: one tapped away shows again when its key changes. The key is the text when
 None. A `when` that raises counts as false.
+
+`confirm`: a tap hides the banner only as the second of two within `Theme.confirm_for`, the
+first saying "tap again to hide"; False hides on one tap; None takes `Theme.alert_confirm`
+(on). `dismiss`: a function; when it returns true the banner hides as if tapped, without
+the alert having to stop holding.
 
 ### `issue(tag, find, when=None)`
 

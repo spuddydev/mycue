@@ -349,13 +349,14 @@ class Display:
         label: str,
         action: Callable[[], object],
         *,
-        confirm: bool = True,
+        confirm: bool | None = None,
         text: str = "run",
         size: float | int = 1.0,
         visible: Callable[[], bool] | None = None,
     ) -> ButtonWidget:
         """A card that runs action() when tapped, on its own thread. confirm: the first tap
-        arms it ("tap again") and a second within 3 s runs it; False runs on one tap. text:
+        arms it ("tap again") and a second within Theme.confirm_for runs it; False runs on one
+        tap; None takes Theme.button_confirm. text:
         what the card says while idle. It then says running, then done or failed (a raise,
         logged). Run a command with subprocess.run inside action."""
         w = ButtonWidget(label, action, confirm=confirm, text=text, visible=visible, size=size)
@@ -388,16 +389,20 @@ class Display:
         sub: str | Callable[[], str] = "",
         tone: str = "bad",
         key: str | None = None,
+        confirm: bool | None = None,
+        dismiss: Callable[[], bool] | None = None,
     ) -> None:
         """A banner over everything while when() is true, until tapped away. Earlier alerts win.
-        key: what makes it the same alert; a new key shows again after one was tapped away."""
+        key: what makes it the same alert; a new key shows again after one was tapped away.
+        confirm: hide on a second tap, the first saying "tap again" (Theme.alert_confirm when
+        None). dismiss: a function; while true the banner is hidden as if tapped."""
 
         def banner() -> Banner | None:
             try:
                 if not when():
                     return None
                 t = str(_call(text))
-                return Banner(key or t, t, str(_call(sub)), tone)
+                return Banner(key or t, t, str(_call(sub)), tone, confirm=confirm, dismiss=dismiss)
             except Exception as e:  # noqa: BLE001
                 log.debug("alert %s failed: %s", text, e)
                 return None

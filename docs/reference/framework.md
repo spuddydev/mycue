@@ -91,7 +91,12 @@ read them. `issues_widget(issues)` is the counting card, and `IssuesLog(issues)`
 
 ## Banner
 
-`Banner(key, text, sub="", tone="bad")`: the full-screen alert an alert function returns.
+`Banner(key, text, sub="", tone="bad", confirm=None, dismiss=None)`: the full-screen alert
+an alert function returns. `confirm` and `dismiss` are as for
+`alert` in the [Display](display.md) reference.
+
+`Alerts(fns)` holds alert functions and their banner's state (shown, tapped away, armed);
+the App keeps one.
 
 ## Poller
 
