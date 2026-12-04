@@ -298,3 +298,34 @@ def test_card_opacity_shows_the_surface_through():
     assert img.getpixel((150, 24))[3] == 255
     with pytest.raises(ValueError):
         Theme(card_opacity=1.5)
+
+
+def test_a_card_can_round_its_own_corners():
+    from PIL import Image
+
+    from mycue import App, Theme
+
+    def corner(radius):
+        w = MessageWidget(lambda: "hi")
+        w.radius = radius
+        app = App(theme=Theme(bg="#ff0000"))
+        app.add_tab(Tab("a", [w]))
+        img = Image.frombytes("RGBA", (640, 48), app.frame())
+        t = app.theme
+        return img.getpixel((t.title_width, t.top))[:3]
+
+    assert corner(None) == (255, 0, 0)  # the theme's radius 6 leaves the corner clear
+    assert corner(0) == Theme().panel  # square: the card reaches its corner
+    assert corner(12) == (255, 0, 0)
+
+
+def test_display_cards_take_radius():
+    from mycue import Display, Theme
+
+    ui = Display(theme=Theme())
+    with ui.tab("a"):
+        s = ui.stat("x", 1, radius=0)
+        t = ui.text("hi")
+    assert s.radius == 0 and t.radius is None
+    with pytest.raises(ValueError):
+        Theme(radius=-1)

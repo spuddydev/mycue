@@ -77,7 +77,8 @@ subclasses of `media.Drawable`: `at(now)` and `image(w, h, now, fit, smooth)`.
 ## Widget
 
 The base of one card. `size` is a float share of the row (default 1.0) or an int width in
-pixels, gap included. Override `draw(d, left, right, now)`, `visible()` and
+pixels, gap included. `radius`, when set, rounds this card's corners instead of
+`Theme.radius`. Override `draw(d, left, right, now)`, `visible()` and
 `tap(x, now) -> Page | None`. `tappable` is True when a tap opens something: by default,
 when the subclass overrides `tap`. Override it when that depends on state, as `StatWidget`
 does (tappable only with a `tap`).

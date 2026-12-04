@@ -33,7 +33,7 @@ tuples. Font paths expand `~`.
 | `clock_size` | `32` | the clock |
 | `margin` | `3` | around the edge of the screen |
 | `gap` | `4` | between cards |
-| `radius` | `6` | card corners |
+| `radius` | `6` | card corners; a card's own `radius=` overrides it |
 | `card_opacity` | `1.0` | 0 to 1; below 1 the surface (or a background) shows through the cards |
 | `background` | `None` | a picture over `bg` behind everything: a path, bytes, a Pillow image or a `Picture`; GIFs animate |
 | `image_fit` | `'cover'` | how pictures fit their box unless they say: `cover`, `contain`, `stretch`, `tile`, `none` |

@@ -55,6 +55,9 @@ Theme's; the rest work as for `tab`. See [pictures](../how-to/pictures.md).
 
 ## Cards
 
+Every card below also takes `radius=`: its own corner rounding in pixels, instead of
+`Theme.radius` (0 for square corners).
+
 Every card method returns its [Widget](framework.md#widget). It raises `RuntimeError` when
 called outside a `with ui.tab(...)` block.
 

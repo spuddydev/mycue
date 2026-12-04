@@ -57,6 +57,7 @@ class Tab(Page):
         self._visible = visible
         self.alerts: list[Callable[[], Banner | None]] = []
         self._boxes: list[tuple[Widget, tuple[int, int]]] = []
+        self._card_themes: dict[tuple[int, int], tuple[Theme, Theme]] = {}
 
     def add(self, widget: Widget) -> Tab:
         self.widgets.append(widget)
@@ -107,9 +108,22 @@ class Tab(Page):
             boxes = r.slots(r.content_left(), r.content_right(), [w.size for w in shown])
             self._boxes = list(zip(shown, boxes, strict=True))
             for w, (left, right) in self._boxes:
-                w.draw(d, left, right, now)
-                if w.tappable:
-                    r.tap_mark(d, right)
+                with r.using(self._card_theme(w)):
+                    w.draw(d, left, right, now)
+                    if w.tappable:
+                        r.tap_mark(d, right)
+
+    def _card_theme(self, w: Widget) -> Theme:
+        """The theme a card draws in: the tab's, with the card's own radius if it has one."""
+        t = r.theme()
+        radius = getattr(w, "radius", None)
+        if radius is None or radius == t.radius:
+            return t
+        key = (id(t), radius)
+        cached = self._card_themes.get(key)
+        if cached is None or cached[0] is not t:
+            cached = self._card_themes[key] = (t, t.replace(radius=radius))
+        return cached[1]
 
     def hit(self, x: int) -> Widget | None:
         """The widget a tap at x means: the card it lands on, or in a gap or past an edge the

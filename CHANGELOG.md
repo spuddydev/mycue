@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A card can round its own corners: `radius=` on every `ui` card, or `Widget.radius`,
+  overriding `Theme.radius`. The Theme now refuses a negative radius, margin or gap.
 - Your own art: `ui.canvas(paint)` paints a card with `paint(canvas, now)`, and
   `Sketch(paint)` goes anywhere a picture does (a slide, a background). `Canvas` has
   pixels, lines, rectangles, circles, text and pictures, with `scale` for chunky pixels and
