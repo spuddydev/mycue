@@ -11,7 +11,7 @@ from mycue.render import Tile
 from mycue.run import run, serve
 from mycue.tabs import Tab
 from mycue.theme import Theme
-from mycue.widgets import ClockWidget, MessageWidget, StatWidget, Widget
+from mycue.widgets import ButtonWidget, ClockWidget, MessageWidget, StatWidget, Widget
 
 __version__ = "0.1.0"
 
@@ -20,6 +20,7 @@ __all__ = [
     "CLOSE",
     "App",
     "Banner",
+    "ButtonWidget",
     "ClockWidget",
     "Display",
     "Gesture",
