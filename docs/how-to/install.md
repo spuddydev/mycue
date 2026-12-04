@@ -9,6 +9,17 @@
 - [Pillow](https://python-pillow.org), installed automatically.
 - iCUE must not be running. It holds the device open, and mycue cannot open it while it does.
 
+Platforms:
+
+- **macOS 15 (Apple silicon)**: tested, including the launchd agent that runs your app when
+  the Nexus is plugged in.
+- **Linux**: expected to work (plain HID; NexusTool runs there) with the udev rule below.
+  Untested.
+- **Windows**: untested. hidapi supports it, but Corsair's services may hold the device.
+
+Other Corsair displays almost certainly speak a different protocol. If you try one, please
+open an issue.
+
 ```sh
 pip install mycue          # or: uv add mycue
 ```
@@ -63,3 +74,5 @@ mycue demo            # a demo app; Ctrl-C to stop
 | Permission error (macOS) | A privacy setting blocks HID access for your terminal | Check System Settings, Privacy & Security, Input Monitoring |
 | Text looks plain or blocky | The system font was not found | Set `font=` in the theme |
 | Swipes are missed | Something else is reading the device too | Run only one app at a time |
+| A card shows `--` | Its value was None, or its function raised | Check the value function, or the source's `.error` |
+| A tab's header says `stale` | Its source hasn't answered for 3 intervals plus 10 s | See the log (logger `mycue.poll`) |
