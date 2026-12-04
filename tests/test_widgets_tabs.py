@@ -46,16 +46,15 @@ def draw(tab, now=0.0):
 def test_tab_lays_out_visible_widgets_and_routes_taps():
     popup = Page()
     a, hidden, b = Spy("a", opens=popup), Spy("h", shown=False), Spy("b")
-    fallback = Page()
-    tab = Tab("t", [a, hidden, b], tap=lambda: fallback)
+    tab = Tab("t", [a, hidden, b])
     draw(tab)
     assert hidden.boxes == [] and a.boxes and b.boxes
     assert tab.tap(a.boxes[0][0] + 5) is popup
     assert tab.tap(b.boxes[0][0] + 5) is None  # a is tappable, so b's card does nothing
     assert tab.tap(10) is None  # nor does the header
-    plain = Tab("p", [Spy("x"), Spy("y")], tap=lambda: fallback)
+    plain = Tab("p", [Spy("x"), Spy("y")])
     draw(plain)
-    assert plain.tap(10) is fallback and plain.tap(300) is fallback  # no tappable cards
+    assert plain.tap(10) is None and plain.tap(300) is None  # no tappable cards
 
 
 def test_tab_message_replaces_widgets_and_visible_and_add():
@@ -185,15 +184,6 @@ def test_tap_when_makes_a_card_tappable_only_while_true():
     assert tab.tap(tab._boxes[0][1][0] + 5) is None
     live[0] = True
     assert w.tappable and tab.tap(tab._boxes[0][1][0] + 5) is popup
-
-
-def test_tap_when_on_a_tab_gates_its_own_tap():
-    fallback, live = Page(), [False]
-    tab = Tab("t", [Spy("x")], tap=lambda: fallback, tap_when=lambda: live[0])
-    draw(tab)
-    assert not tab.tappable and tab.tap(300) is None
-    live[0] = True
-    assert tab.tappable and tab.tap(300) is fallback
 
 
 def test_issues_widget_is_tappable_only_with_issues():

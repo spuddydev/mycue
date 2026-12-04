@@ -13,7 +13,7 @@ The default theme and the widgets follow from that:
   green, amber or red dot in the corner. Colour is never the only signal, and a row of numbers
   does not turn into a traffic light.
 - **A tap mark says a tap opens something.** A small accent dot in a card's top-right
-  corner, or the header's when the whole tab is tappable. Nothing without one reacts to a tap,
+  corner. Nothing without one reacts to a tap,
   so you never have to guess.
 - **Status colours mean state and nothing else.** The accent is for identity (headers,
   ordinary meters). Good, warn and bad appear only when something is good, needs a look, or is

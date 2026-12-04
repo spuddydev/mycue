@@ -256,9 +256,11 @@ def test_home_tab_fades_back_after_its_timer():
 
     t = [0.0]
     home = Tab("home", home_after=30.0)
-    other = Tab("other")
     popup = Popup(Solid((5, 5, 5)), exits={"double_tap"})
-    other._tap = lambda: popup
+    from mycue import render as rr
+    from mycue.widgets import StatWidget
+
+    other = Tab("other", [StatWidget(lambda: rr.Tile("A", "1"), tap=lambda: popup)])
     app = App(clock=lambda: t[0]).add_tab(home).add_tab(other)
     assert app.home() == 0
     app.frame()

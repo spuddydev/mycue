@@ -41,13 +41,11 @@ The base of everything shown full screen. Override any of these:
 
 ## Tab
 
-`Tab(name, widgets=None, head=None, sub="", message=None, visible=None, tap=None, home_after=None, tap_when=None)`
+`Tab(name, widgets=None, head=None, sub="", message=None, visible=None, home_after=None)`
 
-A header card and a row of widgets. It lays out its visible widgets by `size`. When any of
-them is tappable, a tap goes to the card under the finger (in a gap or past an edge, the
-nearest card) and does nothing on a card that isn't tappable or on the header. When none is,
-`tap()` takes a tap anywhere. `tap_when()`, if given, keeps that tap and the header's tap mark
-only while it is true; `tappable` says whether it is live. `hit(x)` returns the widget a tap at x means. `head(now)`
+A header card and a row of widgets. It lays out its visible widgets by `size`. A tap goes to
+the card under the finger (in a gap or past an edge, the nearest card) and does nothing on a
+card that isn't tappable or on the header; the tab opens nothing itself. `hit(x)` returns the widget a tap at x means. `head(now)`
 returns `(name, sub, tone)`. `message()` returns `(text, tone)` to replace the widgets, or
 None. `add(widget)` appends a widget. With `home_after`, the tab is home (see
 [Display](display.md)).

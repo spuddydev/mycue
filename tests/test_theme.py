@@ -106,10 +106,8 @@ def test_tappable_cards_get_the_tap_mark_in_the_themes_shape_and_colour():
     assert mark_pixel(t.replace(tap_mark="none"), stat_tab(lambda: None)) == t.panel
 
 
-def test_a_whole_tab_tap_marks_the_header_and_a_custom_mark_is_called():
+def test_a_custom_tap_mark_is_called():
     t = Theme()
-    assert mark_pixel(t, Tab("t", tap=lambda: None)) == t.accent
-    assert mark_pixel(t, Tab("t", tap=lambda: None, tap_when=lambda: False)) == t.panel
     calls = []
     custom = t.replace(tap_mark=lambda d, x, y, size, fill: calls.append((size, fill)))
     mark_pixel(custom, stat_tab(lambda: None))
