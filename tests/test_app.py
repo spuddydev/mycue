@@ -50,6 +50,8 @@ def test_banner_takes_over_until_tapped_and_returns_on_new_key():
     assert app.active_banner().key == "hold:1"
     app.handle(g("swipe_left"))
     app.handle(g("tap"))
+    assert app.active_banner().armed  # the first tap arms it: "tap again to hide"
+    app.handle(g("tap"))
     assert a.taps == [] and app.active_banner() is None
     state["b"] = Banner("hold:2", "HOLD again")
     assert app.active_banner().key == "hold:2"
@@ -174,3 +176,42 @@ def test_page_list_can_change_and_keeps_your_place():
     up[0] = True
     app.handle(g("swipe_left"))
     assert app.current is detail  # offline was at 1, became src at 1, then swiped to detail
+
+
+def test_banner_confirm_off_hides_on_one_tap_and_the_theme_sets_the_default():
+    from mycue.theme import Theme
+
+    b = Banner("k", "HOLD", confirm=False)
+    app = App([Named("a")], banner=lambda: b)
+    app.handle(g("tap"))
+    assert app.active_banner() is None
+    b2 = Banner("k2", "HOLD")
+    app = App([Named("a")], banner=lambda: b2, theme=Theme(alert_confirm=False))
+    app.handle(g("tap"))
+    assert app.active_banner() is None
+    b3 = Banner("k3", "HOLD", confirm=True)  # the item wins over the theme
+    app = App([Named("a")], banner=lambda: b3, theme=Theme(alert_confirm=False))
+    app.handle(g("tap"))
+    assert app.active_banner() is b3 and b3.hint() == "TAP AGAIN TO HIDE"
+
+
+def test_an_armed_banner_disarms_after_confirm_for():
+    t = [0.0]
+    b = Banner("k", "HOLD")
+    app = App([Named("a")], banner=lambda: b, clock=lambda: t[0])
+    app.handle(g("tap"))
+    t[0] = 5.0
+    assert not app.active_banner().armed
+    app.handle(g("tap"))  # arms again rather than hiding
+    assert app.active_banner() is b
+
+
+def test_dismiss_hides_a_banner_while_true_and_it_stays_hidden_for_that_key():
+    gone = [False]
+    b = Banner("k", "HOLD", dismiss=lambda: gone[0])
+    app = App([Named("a")], banner=lambda: b)
+    assert app.active_banner() is b
+    gone[0] = True
+    assert app.active_banner() is None
+    gone[0] = False
+    assert app.active_banner() is None  # hidden as if tapped, until a new key

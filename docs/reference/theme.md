@@ -44,6 +44,10 @@ tuples. Font paths expand `~`.
 | `units` | `('%', '°C', '°F', 'ms', 'KB', 'MB', 'GB', 'TB')` | suffixes drawn smaller after a number |
 | `slide_frames` | `5` | frames a swipe's slide takes |
 | `fade_frames` | `4` | frames each half of a fade takes |
+| `confirm_for` | `3.0` | seconds a first tap stays armed, waiting for the second |
+| `alert_confirm` | `True` | an alert's banner hides on a second tap; per alert, `confirm=` |
+| `button_confirm` | `True` | a button runs on a second tap; per button, `confirm=` |
+| `button_show_for` | `5.0` | seconds a button shows done or failed; per button, `show_for=` |
 
 `font`, `mono_font` and `value_font` are None by default, which means the system font. The
 `*_style` fields name an instance of a variable font. Sizes are the largest the text may be,

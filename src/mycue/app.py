@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 from datetime import datetime
@@ -11,6 +12,8 @@ from PIL import Image, ImageDraw
 from mycue import render as r
 from mycue.device import Gesture
 from mycue.theme import Theme
+
+log = logging.getLogger(__name__)
 
 CLOSE = object()  # returned from a pop-up page's tap to close it
 BANNER_S = 60.0  # a banner hides itself after this long, as if tapped (App's default)
@@ -48,10 +51,31 @@ class Page:
 
 
 class Banner:
-    """A full-screen alert that takes over until tapped away, keyed by what it is about."""
+    """A full-screen alert that takes over until tapped away, keyed by what it is about.
 
-    def __init__(self, key: str, text: str, sub: str = "", tone: str = "bad") -> None:
+    confirm: hide on a second tap, the first showing "tap again" (Theme.alert_confirm when
+    None). dismiss: a function; while it returns true the banner is hidden as if tapped."""
+
+    def __init__(
+        self,
+        key: str,
+        text: str,
+        sub: str = "",
+        tone: str = "bad",
+        confirm: bool | None = None,
+        dismiss: Callable[[], bool] | None = None,
+    ) -> None:
         self.key, self.text, self.sub, self.tone = key, text, sub, tone
+        self.confirm, self.dismiss = confirm, dismiss
+        self.armed = False  # set while drawn: a first tap is waiting for the second
+
+    def confirms(self) -> bool:
+        return r.theme().alert_confirm if self.confirm is None else self.confirm
+
+    def hint(self) -> str:
+        if self.armed:
+            return "TAP AGAIN TO HIDE"
+        return "TAP TWICE TO HIDE" if self.confirms() else "TAP TO HIDE"
 
     def draw(self, img: Image.Image, d: ImageDraw.ImageDraw, now: float) -> None:
         """A dark card tinted toward the alert's colour, a stripe and badge in full colour,
@@ -74,9 +98,63 @@ class Banner:
             sub, ssize = r.clip(d, self.sub, 11, width, style=t.text_style)
             d.text((tx, t.top + 27), sub, font=r.font(ssize, style=t.text_style), fill=t.dim)
         hint = r.font(9, style=t.label_style)
-        d.text(
-            (x1 - 10, cy), "TAP TO HIDE", font=hint, fill=r.mix(colour, t.text, 0.3), anchor="rm"
-        )
+        d.text((x1 - 10, cy), self.hint(), font=hint, fill=r.mix(colour, t.text, 0.3), anchor="rm")
+
+
+class Alerts:
+    """Alert functions and what has happened to their banner: when it was first shown, whether
+    it was tapped away, and a first tap waiting for its second. Earlier alerts win."""
+
+    def __init__(self, fns: list[Callable[[], Banner | None]] | None = None) -> None:
+        self.fns = fns if fns is not None else []
+        self.key: str | None = None  # the banner holding
+        self.shown_at: float | None = None
+        self.dismissed: str | None = None
+        self.armed_at: float | None = None
+
+    def first(self) -> Banner | None:
+        for fn in self.fns:
+            b = fn()
+            if b is not None:
+                return b
+        return None
+
+    def holding(self, now: float, shown: bool, timeout: float | None) -> Banner | None:
+        """The banner to show, or None when nothing holds or it was hidden. shown: whether it
+        is on screen now, which starts its timeout."""
+        b = self.first()
+        if b is None:
+            self.key = self.shown_at = self.dismissed = self.armed_at = None
+            return None
+        if b.key != self.key:
+            self.key, self.shown_at, self.armed_at = b.key, None, None
+        if b.dismiss is not None and _true(b.dismiss):
+            self.dismissed = b.key
+        if shown and self.shown_at is None:
+            self.shown_at = now
+        if timeout is not None and self.shown_at is not None and now - self.shown_at > timeout:
+            self.dismissed = b.key
+        if b.key == self.dismissed:
+            return None
+        if self.armed_at is not None and now - self.armed_at > r.theme().confirm_for:
+            self.armed_at = None
+        b.armed = self.armed_at is not None
+        return b
+
+    def tap(self, b: Banner, now: float) -> None:
+        """A tap on the banner: hide it, or with confirm arm it for a second tap."""
+        if b.confirms() and self.armed_at is None:
+            self.armed_at = now
+        else:
+            self.dismissed, self.armed_at = b.key, None
+
+
+def _true(fn: Callable[[], bool]) -> bool:
+    try:
+        return bool(fn())
+    except Exception as e:  # noqa: BLE001 - a failing check never takes the display down
+        log.debug("alert dismiss check failed: %s", e)
+        return False
 
 
 class ClockPage(Page):
@@ -118,10 +196,7 @@ class App:
         self.pages: list[Page] = list(self._source())
         self.index = 0
         self.stack: list[Page] = []
-        self._banner = self._first_alert
-        self._dismissed: str | None = None
-        self._banner_key: str | None = None
-        self._banner_at = 0.0
+        self._alerts = Alerts(self.alerts)
         self._clock = clock
         self._slide: list[int] | None = None  # from, to, released dx, frames shown
         self._fade: list | None = None  # the image faded from, frames shown
@@ -139,13 +214,6 @@ class App:
         self.alerts.append(alert)
         return self
 
-    def _first_alert(self) -> Banner | None:
-        for alert in self.alerts:
-            b = alert()
-            if b is not None:
-                return b
-        return None
-
     def sync(self) -> None:
         """Take up a changed page list, staying on the same page when it is still there."""
         new = list(self._source())
@@ -161,16 +229,8 @@ class App:
         return self.stack[-1] if self.stack else self.pages[self.index]
 
     def active_banner(self) -> Banner | None:
-        b = self._banner()
-        if b is None:
-            self._dismissed = self._banner_key = None
-            return None
-        now = self._clock()
-        if b.key != self._banner_key:
-            self._banner_key, self._banner_at = b.key, now
-        elif self.banner_timeout is not None and now - self._banner_at > self.banner_timeout:
-            self._dismissed = b.key
-        return None if b.key == self._dismissed else b
+        with r.using(self.theme):
+            return self._alerts.holding(self._clock(), True, self.banner_timeout)
 
     def _view(self) -> tuple:
         """What is on screen, as far as transitions care: the tab, the popup and its tab."""
@@ -223,7 +283,7 @@ class App:
         banner = self.active_banner()
         if banner is not None:
             if g.kind == "tap":
-                self._dismissed = banner.key
+                self._alerts.tap(banner, self._clock())
             return
         now = self._clock()
         if g.kind == "tap":

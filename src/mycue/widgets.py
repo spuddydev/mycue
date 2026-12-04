@@ -127,23 +127,25 @@ class MessageWidget(Widget):
 
 class ButtonWidget(Widget):
     """A card that runs action() when tapped, on a thread of its own so the display keeps
-    drawing. With confirm (the default) the first tap arms it, "tap again", and a second tap
-    within arm_for seconds runs it, so brushing the strip runs nothing.
+    drawing. With confirm the first tap arms it, "tap again", and a second tap within arm_for
+    seconds runs it, so brushing the strip runs nothing.
 
     The card says what is happening: text while idle, then "running", then "done" or
     "failed" for show_for seconds. A raise is a failure, logged with its error. Taps do
-    nothing while it runs. Running a command is the action's job: subprocess.run in it."""
+    nothing while it runs. Running a command is the action's job: subprocess.run in it.
+    confirm, arm_for and show_for default to the theme's button_confirm, confirm_for and
+    button_show_for."""
 
     def __init__(
         self,
         label: str,
         action: Callable[[], object],
-        confirm: bool = True,
+        confirm: bool | None = None,
         text: str = "run",
         visible: Callable[[], bool] | None = None,
         size: float | int = 1.0,
-        arm_for: float = 3.0,
-        show_for: float = 5.0,
+        arm_for: float | None = None,
+        show_for: float | None = None,
     ) -> None:
         self.label, self.action, self.confirm, self.text = label, action, confirm, text
         self._visible, self.size = visible, size
@@ -163,7 +165,8 @@ class ButtonWidget(Widget):
         self._expire(now)
         if self.state == "running":
             return None
-        if self.confirm and self.state != "armed":
+        confirm = r.theme().button_confirm if self.confirm is None else self.confirm
+        if confirm and self.state != "armed":
             self.state, self._since = "armed", now
             return None
         self.state, self._since, self.error = "running", None, None
@@ -183,7 +186,10 @@ class ButtonWidget(Widget):
     def _expire(self, now: float) -> None:
         if self.state in ("done", "failed") and self._since is None:
             self._since = now
-        hold = self.arm_for if self.state == "armed" else self.show_for
+        t = r.theme()
+        arm_for = t.confirm_for if self.arm_for is None else self.arm_for
+        show_for = t.button_show_for if self.show_for is None else self.show_for
+        hold = arm_for if self.state == "armed" else show_for
         since = now if self._since is None else self._since
         if self.state in ("armed", "done", "failed") and now - since > hold:
             self.state, self._since = "idle", None

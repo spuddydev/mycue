@@ -117,6 +117,12 @@ class Theme:
     slide_frames: int = 5
     fade_frames: int = 4
 
+    # behaviour: defaults each item can override with its own argument
+    confirm_for: float = 3.0  # seconds a first tap stays armed, waiting for the second
+    alert_confirm: bool = True  # an alert's banner hides on a second tap, not the first
+    button_confirm: bool = True  # a button runs on a second tap, not the first
+    button_show_for: float = 5.0  # seconds a button shows done or failed
+
     def __post_init__(self) -> None:
         for name in COLOURS:
             object.__setattr__(self, name, colour(getattr(self, name)))
@@ -134,6 +140,8 @@ class Theme:
             raise ValueError("meter_warn must be between 0 and meter_bad")
         if self.slide_frames < 1 or self.fade_frames < 1:
             raise ValueError("slide_frames and fade_frames must be at least 1")
+        if self.confirm_for <= 0 or self.button_show_for < 0:
+            raise ValueError("confirm_for must be positive and button_show_for not negative")
 
     def replace(self, **changes) -> Theme:
         """A copy with some fields changed."""
