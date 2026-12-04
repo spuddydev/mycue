@@ -222,9 +222,7 @@ class Display:
         tone: str | Callable[[], str] = "accent",
         visible: Callable[[], bool] | None = None,
         message: Callable[[], str | tuple[str, str] | None] | None = None,
-        tap: Tap = None,
         head: Callable[[float], Head] | None = None,
-        tap_when: Callable[[], bool] | None = None,
     ) -> Iterator[Tab]:
         """A tab, swiped to in the order made; cards made inside the with block go in it.
 
@@ -233,10 +231,8 @@ class Display:
         returns to (after home_after seconds, the Display's when None). tone: the header's
         colour, a tone name or a function. visible: a function; while false the tab is out of
         the swipe order. message: a function; when it returns text (or (text, tone)) that
-        replaces the cards. tap: what a tap on empty space opens. tap_when: a function; the
-        tap and its mark are live only while it is true (false when there is nothing to show).
-        head: a function of now
-        returning (name, sub, tone), replacing name, sub and tone.
+        replaces the cards. head: a function of now returning (name, sub, tone), replacing
+        name, sub and tone. A tab opens nothing itself: give it a card with tap= for that.
         """
         if head is None:
 
@@ -258,8 +254,6 @@ class Display:
             head=head,
             message=msg,
             visible=visible,
-            tap=_tapper(tap),
-            tap_when=tap_when,
             home_after=(home_after if home_after is not None else self.home_after)
             if home
             else None,

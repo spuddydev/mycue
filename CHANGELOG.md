@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- `tap_when=` on `StatWidget`, `Tab`, `ui.stat` and `ui.tab`: a tap target that is live, and
+- `tap_when=` on `StatWidget` and `ui.stat`: a tap target that is live, and
   marked, only while a function is true, so a card whose log would be empty is not tappable.
   The issues count uses it: no mark and no tap while there are no issues.
 - `Calibration` corrects the touch panel's x to screen x, defaulting to the fit measured on a
@@ -35,9 +35,10 @@ All notable changes to this project are documented here. The format follows
 - New data shows at once: a source finishing a poll wakes the run loop, instead of the
   screen waiting up to a second for its next idle redraw.
 
-- Taps on a tab with tappable cards go only to those cards; a tap on a plain card or the
-  header does nothing instead of falling through to the tab's own `tap`. A tab with no
-  tappable cards still sends any tap to its `tap`. `Widget.tappable` says which cards count.
+- Only cards open things. `Tab` and `ui.tab` no longer take `tap`: a heading tap that took
+  over taps on a tab's cards was confusing, so a tab that opens something gives a card the
+  `tap`. A tap goes to the card under the finger, or the nearest one, and does nothing on a
+  card that isn't tappable or on the header. `Widget.tappable` says which cards count.
 
 ### Fixed
 

@@ -52,9 +52,7 @@ and text shrinks to fit its card.
 ## The tap mark
 
 A small mark in a card's top-right corner says that tapping the card opens something. A
-status dot moves just left of it. When a whole tab opens something on a tap and none of its
-cards does, the mark goes in the header card's corner instead; with `title_width=0` there is
-no header, so no mark. Cards without a mark don't react to taps.
+status dot moves just left of it. Cards without a mark don't react to taps.
 
 ```python
 mc.Theme(tap_mark="star", tap_colour="#f5c542", tap_size=9)

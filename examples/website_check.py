@@ -31,10 +31,15 @@ def build() -> mc.Display:
     ui = mc.Display()
     site = ui.source("site", check, every=30, retry=60)
 
-    with ui.tab("site", URL.split("//")[-1], source=site, tap=ui.log("checks", lambda: history)):
-        ui.stat("STATUS", lambda: site.value["code"], tone=lambda: "good" if site.value else "bad")
+    checks = ui.log("checks", lambda: history)
+    with ui.tab("site", URL.split("//")[-1], source=site):
+        ui.stat(
+            "STATUS",
+            lambda: site.value["code"],
+            tone=lambda: "good" if site.value else "bad",
+            tap=checks,
+        )
         ui.stat("LATENCY", lambda: site.value["ms"], fmt="{:.0f}", unit="ms", warn=500, bad=2000)
-        ui.text("tap for the log", size=0.8)
 
     ui.alert(f"{URL} is down", when=lambda: site.error is not None, sub=lambda: site.error or "")
     return ui

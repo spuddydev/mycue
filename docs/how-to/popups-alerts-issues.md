@@ -16,7 +16,8 @@ scrolling for 15 seconds. A double tap closes it, and so do 30 seconds untouched
 empty text and its tone. `problem` returns text explaining why there are no rows at all,
 shown in amber.
 
-A tab can open something too: `ui.tab("nas", tap=...)` handles taps that land on no card.
+Only cards open things. A tab has no tap of its own: to open something for a whole tab,
+give one of its cards the `tap`.
 
 ## Popups with tabs of their own
 
