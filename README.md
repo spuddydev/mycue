@@ -151,11 +151,6 @@ Each runs with `uv run python examples/<name>.py`:
 the full reference, and
 [troubleshooting](https://github.com/spuddydev/mycue/blob/main/docs/how-to/install.md#troubleshooting).
 
-## Contributing
-
-Issues and pull requests are welcome, especially reports from Linux, Windows and other
-Corsair devices. See [CONTRIBUTING.md](https://github.com/spuddydev/mycue/blob/main/CONTRIBUTING.md).
-
 ## Credits and license
 
 [NexusTool](https://github.com/willneedit/NexusTool) by willneedit worked out the Nexus HID
