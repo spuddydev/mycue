@@ -48,6 +48,15 @@ tuples. Font paths expand `~`.
 | `alert_confirm` | `True` | an alert's banner hides on a second tap; per alert, `confirm=` |
 | `button_confirm` | `True` | a button runs on a second tap; per button, `confirm=` |
 | `button_show_for` | `5.0` | seconds a button shows done or failed; per button, `show_for=` |
+| `popup_exits` | `('double_tap', 'idle')` | how a popup closes: any of `double_tap`, `idle`, `swipe_back`; per popup, `exits=` |
+| `popup_idle` | `30.0` | seconds untouched before the `idle` exit closes a popup; per popup, `idle=` |
+| `popup_transition` | `'cut'` | `cut` or `fade`, for opening, closing and changing tab; per popup, `transition=` |
+| `popup_confirm` | `True` | the `double_tap` exit takes two taps; False, one; per popup, `confirm=` |
+| `double_tap_for` | `0.6` | most seconds between a popup's two closing taps |
+| `log_scroll_every` | `2.5` | seconds between a log's auto-scroll steps; per log, `scroll_every=` |
+| `log_hold` | `15.0` | seconds a log's auto-scroll waits after a swipe; per log, `hold=` |
+| `log_empty` | `'nothing to show'` | what an empty log says; per log, `empty=` |
+| `log_empty_tone` | `'dim'` | its tone; per log, `empty_tone=` |
 
 `font`, `mono_font` and `value_font` are None by default, which means the system font. The
 `*_style` fields name an instance of a variable font. Sizes are the largest the text may be,

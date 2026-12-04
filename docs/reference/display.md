@@ -118,11 +118,14 @@ Adds any [Widget](framework.md#widget).
 
 ## Popups, alerts, issues
 
-### `log(name, rows, *, empty="nothing to show", empty_tone="dim", problem=None, tone="accent")`
+### `log(name, rows, *, empty=None, empty_tone=None, problem=None, tone="accent", scroll_every=None, hold=None, exits=None, idle=None, transition=None, confirm=None)`
 
 Returns a tap target that opens a `mycue.Log`. `rows()` returns strings, `(tag, text)`,
 `(tag, text, tone)` or `Row`s. Strings and pairs take `tone`. `problem()` returns text
-explaining why there are no rows, shown in amber.
+explaining why there are no rows, shown in amber. The rest override the theme for this log:
+`empty` and `empty_tone` (what it says with no rows), `scroll_every` and `hold` (its
+auto-scroll), and the Popup's `exits`, `idle`, `transition` and `confirm` (`confirm=False`
+closes it on one tap).
 
 ### `alert(text, when, *, sub="", tone="bad", key=None, confirm=None, dismiss=None)`
 

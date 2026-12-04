@@ -70,19 +70,23 @@ warn or bad draws a dot, and dim greys the value.
 
 ## Popup
 
-`Popup(*tabs, relevant=None, exits={"double_tap", "idle"}, idle=30.0, transition="cut")`
+`Popup(*tabs, relevant=None, exits=None, idle=None, transition=None, confirm=None)`
 
 One or more tabs over the current tab. See
 [popups](../how-to/popups-alerts-issues.md#popups-with-tabs-of-their-own). `exits` must be a
 subset of `{"double_tap", "idle", "swipe_back"}`, and `transition` either `"cut"` or `"fade"`.
-Either raises `ValueError` when given anything else.
+Either raises `ValueError` when given anything else. With `confirm=False` the `double_tap`
+exit closes on one tap. Each argument left None takes the theme's `popup_exits`,
+`popup_idle`, `popup_transition` or `popup_confirm`.
 
 ## ScrollLog and Log
 
 `ScrollLog` is a Popup that lists `Row(tag, tone, text, right="")`, three rows at a time, and
-scrolls them every 2.5 s. Subclass it and implement `rows()`, and optionally `problem()`. Set
-`name`, `empty` and `empty_tone`. `Log(name, rows, empty=, empty_tone=, problem=, tone=)` is
-the ready-made one. Its `rows` is a function.
+scrolls them every `Theme.log_scroll_every` seconds. Subclass it and implement `rows()`, and
+optionally `problem()`. Set `name`, and to override the theme `empty`, `empty_tone`,
+`scroll_every` or `hold`. Its keyword arguments go to the Popup.
+`Log(name, rows, empty=, empty_tone=, problem=, tone=, scroll_every=, hold=, **popup)` is the
+ready-made one. Its `rows` is a function.
 
 ## Issues
 

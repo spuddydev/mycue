@@ -11,13 +11,12 @@ from PIL import Image, ImageDraw
 
 from mycue import render as r
 from mycue.device import Gesture
-from mycue.theme import Theme
+from mycue.theme import TRANSITIONS, Theme  # noqa: F401 - TRANSITIONS re-exported
 
 log = logging.getLogger(__name__)
 
 CLOSE = object()  # returned from a pop-up page's tap to close it
 BANNER_S = 60.0  # a banner hides itself after this long, as if tapped (App's default)
-TRANSITIONS = ("cut", "fade")  # how a popup opens, closes and changes tab
 
 
 def ease(p: float) -> float:

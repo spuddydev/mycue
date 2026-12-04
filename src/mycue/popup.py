@@ -6,14 +6,16 @@ passes through to the tab underneath. A popup never opens another popup: a tap i
 that would open something does nothing.
 
 How it closes is set with exits, any of:
-  "double_tap"   two taps in quick succession; the first shows "tap again"
-  "idle"         `idle` seconds untouched (30 by default)
+  "double_tap"   two taps in quick succession, the first showing "tap again"; with
+                 confirm=False one tap (then taps never reach the popup's tabs)
+  "idle"         `idle` seconds untouched
   "swipe_back"   swiping back (toward the left page) while on the first tab
 It also closes as soon as it stops being relevant (its source went away), whatever exits say.
 
-transition is how it opens, closes and changes tab by gesture: "cut" (the default) or
-"fade", out to black and in again. Closing by itself (idle, or no longer relevant) always
-fades.
+transition is how it opens, closes and changes tab by gesture: "cut" or "fade", out to
+black and in again. exits, idle, transition and confirm default to the theme's popup_exits
+(double_tap and idle), popup_idle (30 s), popup_transition (cut) and popup_confirm (on).
+Closing by itself (idle, or no longer relevant) always fades.
 
     Popup(EventLog(events), Tab("detail", [...]), exits={"swipe_back", "idle"}, idle=30,
           transition="fade")
@@ -27,12 +29,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from mycue import render as r
-from mycue.app import CLOSE, TRANSITIONS, Page
+from mycue.app import CLOSE, Page
+from mycue.theme import POPUP_EXITS, TRANSITIONS
 
-DOUBLE_TAP_S = 0.6  # most time between the two taps that close a popup
-IDLE_S = 30.0  # a popup closes after this long untouched
-EXITS = frozenset({"double_tap", "idle", "swipe_back"})
-DEFAULT_EXITS = frozenset({"double_tap", "idle"})
+EXITS = frozenset(POPUP_EXITS)
 
 
 class Popup(Page):
@@ -40,21 +40,40 @@ class Popup(Page):
         self,
         *tabs: Page,
         relevant: Callable[[], bool] | None = None,
-        exits: set[str] | frozenset[str] = DEFAULT_EXITS,
-        idle: float = IDLE_S,
-        transition: str = "cut",
+        exits: set[str] | frozenset[str] | None = None,
+        idle: float | None = None,
+        transition: str | None = None,
+        confirm: bool | None = None,
     ) -> None:
-        unknown = set(exits) - EXITS
+        unknown = set(exits or ()) - EXITS
         if unknown:
             raise ValueError(f"unknown popup exits: {sorted(unknown)}")
-        if transition not in TRANSITIONS:
+        if transition is not None and transition not in TRANSITIONS:
             raise ValueError(f"unknown transition {transition!r}, not one of {TRANSITIONS}")
-        self.exits, self.idle, self.transition = frozenset(exits), idle, transition
+        self._exits = None if exits is None else frozenset(exits)
+        self._idle, self._transition, self._confirm = idle, transition, confirm
         self.touched: float | None = None
         self.first_tap: float | None = None
         self.tabs = list(tabs)
         self.index = 0
         self._relevant = relevant
+
+    # each falls back to the theme's popup_* default when not given
+    @property
+    def exits(self) -> frozenset[str]:
+        return frozenset(r.theme().popup_exits) if self._exits is None else self._exits
+
+    @property
+    def idle(self) -> float:
+        return r.theme().popup_idle if self._idle is None else self._idle
+
+    @property
+    def transition(self) -> str:
+        return r.theme().popup_transition if self._transition is None else self._transition
+
+    @property
+    def confirm(self) -> bool:
+        return r.theme().popup_confirm if self._confirm is None else self._confirm
 
     def shown(self) -> list[Page]:
         """The tabs to show now, the ones whose visible() is true."""
@@ -73,7 +92,7 @@ class Popup(Page):
 
     def tap(self, x: int, now: float = 0.0) -> object | None:
         self.touched = now
-        if self.closing(now):
+        if self.closing(now) or ("double_tap" in self.exits and not self.confirm):
             return CLOSE
         if "double_tap" in self.exits:
             self.first_tap = now
@@ -117,7 +136,7 @@ class Popup(Page):
         return (
             "double_tap" in self.exits
             and self.first_tap is not None
-            and now - self.first_tap <= DOUBLE_TAP_S
+            and now - self.first_tap <= r.theme().double_tap_for
         )
 
     def still_relevant(self) -> bool:

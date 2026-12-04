@@ -1,8 +1,10 @@
 from mycue.app import CLOSE, App, Page
 from mycue.device import Gesture
-from mycue.popup import DOUBLE_TAP_S, IDLE_S, Popup
+from mycue.popup import Popup
 from mycue.tabs import Tab
 from mycue.theme import Theme
+
+DOUBLE_TAP_S, IDLE_S = Theme().double_tap_for, Theme().popup_idle
 
 
 class Card(Popup):
@@ -296,3 +298,41 @@ def test_no_home_tab_means_no_return():
     t[0] = 10_000.0
     app.frame()
     assert app.index == 1
+
+
+def test_popup_defaults_come_from_the_theme_and_items_override_them():
+    from mycue import render as r
+    from mycue.app import CLOSE
+
+    t = Theme(popup_idle=5.0, popup_exits=("double_tap", "idle", "swipe_back"),
+              popup_transition="fade", popup_confirm=False)  # fmt: skip
+    p = Popup(Page())
+    with r.using(t):
+        assert p.idle == 5.0 and "swipe_back" in p.exits and p.transition == "fade"
+        assert p.tap(0, now=1.0) is CLOSE  # confirm off: one tap closes
+        mine = Popup(Page(), idle=9.0, transition="cut", confirm=True, exits={"double_tap"})
+        assert mine.idle == 9.0 and mine.transition == "cut" and mine.exits == {"double_tap"}
+        assert mine.tap(0, now=1.0) is None and mine.tap(0, now=1.1) is CLOSE
+
+
+def test_log_defaults_come_from_the_theme():
+    from mycue import render as r
+    from mycue.display import Log
+
+    rows = [f"row {i}" for i in range(9)]
+    with r.using(Theme(log_scroll_every=1.0, log_hold=2.0, log_empty="all clear")):
+        log = Log("l", lambda: rows)
+        assert log.offset(0.0, 9) == 0 and log.offset(1.5, 9) == 1
+        own = Log("l", lambda: rows, scroll_every=10.0)
+        assert own.offset(0.0, 9) == 0 and own.offset(5.0, 9) == 0
+        img, d = r.canvas()
+        Log("e", list).draw(img, d, 0.0)  # the theme's empty text, drawn without error
+
+
+def test_theme_rejects_bad_popup_defaults():
+    import pytest
+
+    with pytest.raises(ValueError):
+        Theme(popup_exits=("wave",))
+    with pytest.raises(ValueError):
+        Theme(popup_transition="wipe")

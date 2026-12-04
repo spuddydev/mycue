@@ -35,6 +35,8 @@ SYSTEM_MONO = (
     "C:/Windows/Fonts/consola.ttf",
 )
 TONES = ("text", "dim", "faint", "accent", "good", "warn", "bad")
+POPUP_EXITS = ("double_tap", "idle", "swipe_back")  # how a popup may close
+TRANSITIONS = ("cut", "fade")  # how a popup opens, closes and changes tab
 TAP_MARKS = ("dot", "ring", "square", "diamond", "star", "finger", "none")
 COLOURS = ("bg", "panel", "text", "dim", "faint", "accent", "good", "warn", "bad")
 
@@ -123,6 +125,17 @@ class Theme:
     button_confirm: bool = True  # a button runs on a second tap, not the first
     button_show_for: float = 5.0  # seconds a button shows done or failed
 
+    # popups and logs: each Popup or Log can override these with its own argument
+    popup_exits: tuple[str, ...] = ("double_tap", "idle")  # see POPUP_EXITS
+    popup_idle: float = 30.0  # seconds untouched before the "idle" exit closes it
+    popup_transition: str = "cut"  # or "fade": how it opens, closes and changes tab
+    popup_confirm: bool = True  # the "double_tap" exit takes two taps; False, one
+    double_tap_for: float = 0.6  # most seconds between a popup's two closing taps
+    log_scroll_every: float = 2.5  # seconds between a log's auto-scroll steps
+    log_hold: float = 15.0  # seconds auto-scroll waits after a swipe
+    log_empty: str = "nothing to show"  # what an empty log says
+    log_empty_tone: str = "dim"
+
     def __post_init__(self) -> None:
         for name in COLOURS:
             object.__setattr__(self, name, colour(getattr(self, name)))
@@ -140,6 +153,13 @@ class Theme:
             raise ValueError("meter_warn must be between 0 and meter_bad")
         if self.slide_frames < 1 or self.fade_frames < 1:
             raise ValueError("slide_frames and fade_frames must be at least 1")
+        unknown = set(self.popup_exits) - set(POPUP_EXITS)
+        if unknown:
+            raise ValueError(f"unknown popup exits: {sorted(unknown)}")
+        if self.popup_transition not in TRANSITIONS:
+            raise ValueError(f"popup_transition must be one of {TRANSITIONS}")
+        if min(self.popup_idle, self.double_tap_for, self.log_scroll_every) <= 0:
+            raise ValueError("popup_idle, double_tap_for and log_scroll_every must be positive")
         if self.confirm_for <= 0 or self.button_show_for < 0:
             raise ValueError("confirm_for must be positive and button_show_for not negative")
 
