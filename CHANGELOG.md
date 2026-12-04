@@ -17,6 +17,9 @@ All notable changes to this project are documented here. The format follows
   `popup_idle`, `popup_transition`, `popup_confirm` (False closes on one tap),
   `double_tap_for`, `log_scroll_every`, `log_hold`, `log_empty`, `log_empty_tone`. `Log` and
   `ui.log` take `scroll_every`, `hold` and the Popup's arguments.
+- App and card defaults on the Theme: `alert_timeout`, `alert_tone`, `home_after`,
+  `button_text`, `clock_format`, `text_tone`. `Display` and `App` take their timeouts from it
+  when the argument is left out; None still means never.
 - `ui.alert(..., confirm=, dismiss=)` and the same on `Banner`: confirm off hides on one
   tap; `dismiss` is a function that hides the banner as if tapped.
 - `tap_when=` on `StatWidget` and `ui.stat`: a tap target that is live, and

@@ -35,13 +35,13 @@ from typing import Any
 from PIL import Image
 
 from mycue import render as r
-from mycue.app import BANNER_S, App, Banner, Page
+from mycue.app import App, Banner, Page
 from mycue.device import HEIGHT, WIDTH, Calibration
 from mycue.issues import Issues, issues_widget
 from mycue.logpage import Row, ScrollLog
 from mycue.poll import Poller
 from mycue.tabs import Head, Tab
-from mycue.theme import Theme
+from mycue.theme import DEFAULT, Theme
 from mycue.widgets import ButtonWidget, ClockWidget, MessageWidget, StatWidget, Widget
 
 log = logging.getLogger(__name__)
@@ -151,8 +151,8 @@ class Display:
         self,
         theme: Theme | None = None,
         brightness: int | None = None,
-        home_after: float | None = 30.0,
-        banner_timeout: float | None = BANNER_S,
+        home_after: float | None | object = DEFAULT,
+        banner_timeout: float | None | object = DEFAULT,
         clock: Callable[[], float] = time.time,
         calibration: Calibration | None = None,
     ) -> None:
@@ -160,8 +160,9 @@ class Display:
         calibration: how touch x maps to the screen, from `mycue calibrate`; None for the
         default.
         home_after: seconds untouched before the home tab takes the screen back, for a tab made
-        with home=True. banner_timeout: seconds an alert shows before hiding as if tapped,
-        None to keep it until tapped."""
+        with home=True (None: never). banner_timeout: seconds an alert shows before hiding as
+        if tapped, None to keep it until tapped. Left out, each is the theme's (home_after,
+        alert_timeout)."""
         self.app = App(theme=theme, banner_timeout=banner_timeout, clock=clock)
         self.brightness = brightness
         self.calibration = calibration
@@ -259,7 +260,7 @@ class Display:
             head=head,
             message=msg,
             visible=visible,
-            home_after=(home_after if home_after is not None else self.home_after)
+            home_after=(home_after if home_after is not None else self._home_after())
             if home
             else None,
         )
@@ -270,6 +271,12 @@ class Display:
             yield t
         finally:
             self._tab, self._tab_source = outer
+
+    def _home_after(self) -> float | None:
+        """The Display's home_after, or the theme's when it was left out."""
+        if self.home_after is DEFAULT:
+            return self.app.theme.home_after
+        return self.home_after  # type: ignore[return-value]
 
     def _add(self, w: Widget) -> Widget:
         if self._tab is None:
@@ -337,14 +344,21 @@ class Display:
             )
         )
 
-    def clock(self, fmt: str = "%H:%M", *, size: int = 92, px: int | None = None) -> ClockWidget:
-        """The time, large. fmt: a strftime format. size: width in pixels. px: text size."""
+    def clock(
+        self, fmt: str | None = None, *, size: int = 92, px: int | None = None
+    ) -> ClockWidget:
+        """The time, large. fmt: a strftime format (Theme.clock_format when None). size: width
+        in pixels. px: text size."""
         return self._add(ClockWidget(size=size, fmt=fmt, px=px))
 
     def text(
-        self, text: str | Callable[[], str], *, tone: str = "dim", size: float | int = 1.0
+        self,
+        text: str | Callable[[], str],
+        *,
+        tone: str | None = None,
+        size: float | int = 1.0,
     ) -> MessageWidget:
-        """A line of text on a card."""
+        """A line of text on a card, in tone (Theme.text_tone when None)."""
         w = MessageWidget(lambda: str(_call(text)), tone=tone)
         w.size = size
         return self._add(w)
@@ -355,14 +369,14 @@ class Display:
         action: Callable[[], object],
         *,
         confirm: bool | None = None,
-        text: str = "run",
+        text: str | None = None,
         size: float | int = 1.0,
         visible: Callable[[], bool] | None = None,
     ) -> ButtonWidget:
         """A card that runs action() when tapped, on its own thread. confirm: the first tap
         arms it ("tap again") and a second within Theme.confirm_for runs it; False runs on one
-        tap; None takes Theme.button_confirm. text:
-        what the card says while idle. It then says running, then done or failed (a raise,
+        tap; None takes Theme.button_confirm. text: what the card says while idle
+        (Theme.button_text when None). It then says running, then done or failed (a raise,
         logged). Run a command with subprocess.run inside action."""
         w = ButtonWidget(label, action, confirm=confirm, text=text, visible=visible, size=size)
         return self._add(w)
@@ -392,7 +406,7 @@ class Display:
         when: Callable[[], bool],
         *,
         sub: str | Callable[[], str] = "",
-        tone: str = "bad",
+        tone: str | None = None,
         key: str | None = None,
         confirm: bool | None = None,
         dismiss: Callable[[], bool] | None = None,

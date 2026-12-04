@@ -1,7 +1,9 @@
 from mycue import render as r
-from mycue.app import BANNER_S, CLOSE, App, Banner, ClockPage, Page
+from mycue.app import CLOSE, App, Banner, ClockPage, Page
 from mycue.device import FRAME_BYTES, Gesture
 from mycue.theme import Theme
+
+BANNER_S = Theme().alert_timeout
 
 
 class Named(Page):
@@ -215,3 +217,29 @@ def test_dismiss_hides_a_banner_while_true_and_it_stays_hidden_for_that_key():
     assert app.active_banner() is None
     gone[0] = False
     assert app.active_banner() is None  # hidden as if tapped, until a new key
+
+
+def test_app_defaults_come_from_the_theme_and_items_override_them():
+    import mycue as mc
+    from mycue import render as r
+    from mycue.widgets import ButtonWidget, ClockWidget
+
+    t = Theme(alert_timeout=5.0, alert_tone="warn", home_after=7.0, button_text="go",
+              clock_format="%H.%M", text_tone="good")  # fmt: skip
+    ui = mc.Display(theme=t)
+    assert ui.app.banner_timeout == 5.0
+    assert mc.Display(theme=t, banner_timeout=None).app.banner_timeout is None
+    with ui.tab("home", home=True) as home:
+        txt = ui.text("hi")
+    with ui.tab("other", home=True, home_after=3.0) as other:
+        pass
+    assert home.home_after == 7.0 and other.home_after == 3.0
+    with mc.Display(theme=t, home_after=None).tab("h", home=True) as never:
+        pass
+    assert never.home_after is None  # None still means never
+    with r.using(t):
+        assert Banner("k", "x").tone == "warn" and Banner("k", "x", tone="bad").tone == "bad"
+        img, d = r.canvas()
+        ButtonWidget("B", lambda: None).draw(d, 0, 200, 0.0)
+        ClockWidget().draw(d, 0, 200, 0.0)
+        txt.draw(d, 0, 200, 0.0)

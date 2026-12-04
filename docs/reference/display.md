@@ -3,14 +3,14 @@
 `mycue.Display` builds an [App](framework.md#app) one line per card. Every object it makes
 is a plain framework object, so you can always drop down a level.
 
-## `Display(theme=None, brightness=None, home_after=30.0, banner_timeout=60.0, clock=time.time, calibration=None)`
+## `Display(theme=None, brightness=None, home_after=DEFAULT, banner_timeout=DEFAULT, clock=time.time, calibration=None)`
 
 | Argument | Meaning |
 | --- | --- |
 | `theme` | the [Theme](theme.md); `Theme()` when None |
 | `brightness` | 0 to 100, set when `run()` opens the device; left alone when None |
-| `home_after` | seconds untouched before a `home=True` tab takes the screen back |
-| `banner_timeout` | seconds an alert shows before hiding as if tapped; None waits for a tap |
+| `home_after` | seconds untouched before a `home=True` tab takes the screen back; None never; left out, `Theme.home_after` (30 s) |
+| `banner_timeout` | seconds an alert shows before hiding as if tapped; None waits for a tap; left out, `Theme.alert_timeout` (60 s) |
 | `clock` | the time source, for tests |
 | `calibration` | a [Calibration](device.md#calibration) for touch x, from `mycue calibrate`; the default when None |
 
@@ -82,20 +82,20 @@ ui.stat(
 )
 ```
 
-### `clock(fmt="%H:%M", *, size=92, px=None) -> ClockWidget`
+### `clock(fmt=None, *, size=92, px=None) -> ClockWidget`
 
-The time. `fmt` is a strftime format, `size` the card width in pixels, and `px` the text size
+The time. `fmt` is a strftime format (`Theme.clock_format` when None), `size` the card width in pixels, and `px` the text size
 (the theme's `clock_size` when None).
 
-### `text(text, *, tone="dim", size=1.0) -> MessageWidget`
+### `text(text, *, tone=None, size=1.0) -> MessageWidget`
 
-A line of text, or a function returning one.
+A line of text, or a function returning one, in `tone` (`Theme.text_tone` when None).
 
 ### `issues(*, size=1.0) -> StatWidget`
 
 The number of issues. A tap opens the list.
 
-### `button(label, action, *, confirm=None, text="run", size=1.0, visible=None) -> ButtonWidget`
+### `button(label, action, *, confirm=None, text=None, size=1.0, visible=None) -> ButtonWidget`
 
 A card that runs `action()` when tapped, on a thread of its own so the screen keeps drawing.
 With `confirm`, the first tap arms it ("tap again", amber dot) and a second tap within
@@ -127,7 +127,7 @@ explaining why there are no rows, shown in amber. The rest override the theme fo
 auto-scroll), and the Popup's `exits`, `idle`, `transition` and `confirm` (`confirm=False`
 closes it on one tap).
 
-### `alert(text, when, *, sub="", tone="bad", key=None, confirm=None, dismiss=None)`
+### `alert(text, when, *, sub="", tone=None, key=None, confirm=None, dismiss=None)`
 
 A banner while `when()` is true. `text` and `sub` may be functions. `key` decides whether this
 is the same alert: one tapped away shows again when its key changes. The key is the text when
