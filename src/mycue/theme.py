@@ -188,6 +188,8 @@ class Theme:
             raise ValueError(f"image_fit must be one of {', '.join(FITS)}")
         if self.frame_rate <= 0:
             raise ValueError("frame_rate must be positive")
+        if self.radius < 0 or self.margin < 0 or self.gap < 0:
+            raise ValueError("radius, margin and gap must not be negative")
         if not 0 <= self.card_opacity <= 1:
             raise ValueError("card_opacity must be between 0 and 1")
         if self.slide_frames < 1 or self.fade_frames < 1:

@@ -32,10 +32,13 @@ class Widget:
     """One card in a tab's row.
 
     size is a float share of the row (1.0 by default) or an int fixed width in pixels, gap
-    included.
+    included. radius, when set, rounds this card's corners instead of the theme's: the tab
+    draws the card in its theme with that radius, so any drawing that reads Theme.radius
+    (render.card, a picture's corners) follows it.
     """
 
     size: float | int = 1.0
+    radius: int | None = None  # this card's corners; Theme.radius when None
 
     def visible(self) -> bool:
         return True

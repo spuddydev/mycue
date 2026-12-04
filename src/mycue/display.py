@@ -320,13 +320,16 @@ class Display:
             return self.app.theme.home_after
         return self.home_after  # type: ignore[return-value]
 
-    def _add(self, w: Widget) -> Widget:
+    def _add(self, w: Widget, radius: int | None = None) -> Widget:
+        if radius is not None:
+            w.radius = radius
         if self._tab is None:
             raise RuntimeError("cards go inside a tab: with ui.tab('name'): ...")
         self._tab.add(w)
         return w
 
     # -- cards -----------------------------------------------------------------------------
+    # Every card takes radius=, its own corner rounding (Theme.radius when None).
 
     def stat(
         self,
@@ -347,6 +350,7 @@ class Display:
         tap: Tap = None,
         clocked: bool = False,
         tap_when: Callable[[], bool] | None = None,
+        radius: int | None = None,
     ) -> StatWidget:
         """A card with a label and a value.
 
@@ -361,7 +365,7 @@ class Display:
         popup or function returning one, opened by a tap on the card. tap_when: a function; the
         card is tappable, and shows its mark, only while it is true. clocked: the value, tone
         and meter functions take the frame's time, now (seconds since the epoch), so the card
-        can count down between polls.
+        can count down between polls. radius: this card's corners (Theme.radius when None).
         """
         src = source if source is not None else self._tab_source
 
@@ -383,15 +387,21 @@ class Display:
                 size=size,
                 clocked=clocked,
                 tap_when=tap_when,
-            )
+            ),
+            radius,
         )
 
     def clock(
-        self, fmt: str | None = None, *, size: int = 92, px: int | None = None
+        self,
+        fmt: str | None = None,
+        *,
+        size: int = 92,
+        px: int | None = None,
+        radius: int | None = None,
     ) -> ClockWidget:
         """The time, large. fmt: a strftime format (Theme.clock_format when None). size: width
         in pixels. px: text size."""
-        return self._add(ClockWidget(size=size, fmt=fmt, px=px))
+        return self._add(ClockWidget(size=size, fmt=fmt, px=px), radius)
 
     def text(
         self,
@@ -399,11 +409,12 @@ class Display:
         *,
         tone: str | None = None,
         size: float | int = 1.0,
+        radius: int | None = None,
     ) -> MessageWidget:
         """A line of text on a card, in tone (Theme.text_tone when None)."""
         w = MessageWidget(lambda: str(_call(text)), tone=tone)
         w.size = size
-        return self._add(w)
+        return self._add(w, radius)
 
     def picture(
         self,
@@ -414,12 +425,14 @@ class Display:
         fit: str | None = None,
         smooth: bool | None = None,
         visible: Callable[[], bool] | None = None,
+        radius: int | None = None,
     ) -> PictureWidget:
         """A picture on a card: a path, bytes, a Pillow image or a Picture; GIFs animate.
         card=False fills the box with no card. fit and smooth: the Theme's when None."""
         pic = source if isinstance(source, Drawable) else Picture(source)
         return self._add(
-            PictureWidget(pic, size=size, card=card, fit=fit, smooth=smooth, visible=visible)
+            PictureWidget(pic, size=size, card=card, fit=fit, smooth=smooth, visible=visible),
+            radius,
         )
 
     def canvas(
@@ -431,12 +444,13 @@ class Display:
         size: float | int = 1.0,
         card: bool = True,
         visible: Callable[[], bool] | None = None,
+        radius: int | None = None,
     ) -> PictureWidget:
         """A card you paint: paint(canvas, now) draws on a clear Canvas the card's size (see
         mycue.canvas). scale paints at 1/scale the size, scaled up crisply; every redraws it
         that often, for animation. card=False paints to the box's edges."""
         sketch = Sketch(paint, scale=scale, every=every)
-        return self._add(PictureWidget(sketch, size=size, card=card, visible=visible))
+        return self._add(PictureWidget(sketch, size=size, card=card, visible=visible), radius)
 
     def button(
         self,
@@ -447,6 +461,7 @@ class Display:
         text: str | None = None,
         size: float | int = 1.0,
         visible: Callable[[], bool] | None = None,
+        radius: int | None = None,
     ) -> ButtonWidget:
         """A card that runs action() when tapped, on its own thread. confirm: the first tap
         arms it ("tap again") and a second within Theme.confirm_for runs it; False runs on one
@@ -454,13 +469,13 @@ class Display:
         (Theme.button_text when None). It then says running, then done or failed (a raise,
         logged). Run a command with subprocess.run inside action."""
         w = ButtonWidget(label, action, confirm=confirm, text=text, visible=visible, size=size)
-        return self._add(w)
+        return self._add(w, radius)
 
-    def issues(self, *, size: float | int = 1.0) -> Widget:
+    def issues(self, *, size: float | int = 1.0, radius: int | None = None) -> Widget:
         """The count of issues (see issue()); a tap opens the list."""
         w = issues_widget(self.issue_list)
         w.size = size
-        return self._add(w)
+        return self._add(w, radius)
 
     def widget(self, w: Widget) -> Widget:
         """Any Widget of your own."""
