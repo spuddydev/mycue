@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
 ### Added
 
 - A card can round its own corners: `radius=` on every `ui` card, or `Widget.radius`,
@@ -95,7 +97,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.1.0]
 
-First release.
+First version, not published to PyPI.
 
 - Nexus device layer: frames, brightness, blank, info, and touch with tap and swipe gestures.
   The protocol is ported from NexusTool.

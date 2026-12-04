@@ -1,6 +1,6 @@
 [project]
 name = "mycue"
-version = "0.1.0"
+version = "0.2.0"
 description = "Drive the Corsair iCUE Nexus touchscreen from Python, without iCUE, and build glanceable displays on it"
 readme = "README.md"
 license = "MIT"
