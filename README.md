@@ -172,6 +172,7 @@ Nexus (`build().preview("out.png")`).
 | `theming.py` | colours, fonts and spacing |
 | `pomodoro.py` | a button that starts and stops a 25/5 loop, clocked cards, and a tab alert at each phase change |
 | `now_playing.py` | a track card and one-tap play/pause and next buttons, over a stub player |
+| `stopwatch.py` | the smallest clocked card, with a one-tap start/stop and a two-tap reset |
 
 ## Make it yours
 
