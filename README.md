@@ -158,6 +158,20 @@ The rule file is in the [repository](https://github.com/spuddydev/mycue/blob/mai
 The [tutorial](https://github.com/spuddydev/mycue/blob/main/docs/tutorial.md) walks through this step by step, and
 [examples/](https://github.com/spuddydev/mycue/blob/main/examples) has more.
 
+## Examples
+
+Each runs with `uv run python examples/<name>.py`, and each one's `build()` renders without a
+Nexus (`build().preview("out.png")`).
+
+| Example | What it shows |
+| --- | --- |
+| `hello.py` | the smallest app: a clock and one number |
+| `system_stats.py` | this Mac's load, disk and uptime from the standard library |
+| `website_check.py` | a source with retries, a popup log of checks, and an alert |
+| `custom_widget.py` | a widget of your own, drawn into its box |
+| `theming.py` | colours, fonts and spacing |
+| `pomodoro.py` | a button that starts and stops a 25/5 loop, clocked cards, and a tab alert at each phase change |
+
 ## Make it yours
 
 Every visual choice is a [Theme](https://github.com/spuddydev/mycue/blob/main/docs/reference/theme.md) field:
