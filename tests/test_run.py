@@ -55,7 +55,7 @@ def test_exit_now_and_run_exit(monkeypatch):
     assert codes == [3, 2]
 
 
-def test_new_data_redraws_at_once():
+def test_new_data_redraws_at_once(monkeypatch):
     import mycue as mc
     from mycue import poll
     from mycue.device import PAYLOAD_SIZE
@@ -78,6 +78,7 @@ def test_new_data_redraws_at_once():
                 raise OSError("done")
             return []
 
+    monkeypatch.setattr(Nexus, "connected", staticmethod(lambda: True))  # device or not
     poll.updated.clear()
     dev = Feed()
     run(Nexus(dev), ui.app)
