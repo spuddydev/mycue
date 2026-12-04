@@ -35,6 +35,18 @@ SYSTEM_MONO = (
     "C:/Windows/Fonts/consola.ttf",
 )
 TONES = ("text", "dim", "faint", "accent", "good", "warn", "bad")
+
+
+class _Default:
+    """The value of an argument left out, where None means something of its own (never):
+    take the theme's default."""
+
+    def __repr__(self) -> str:
+        return "DEFAULT"
+
+
+DEFAULT = _Default()
+
 POPUP_EXITS = ("double_tap", "idle", "swipe_back")  # how a popup may close
 TRANSITIONS = ("cut", "fade")  # how a popup opens, closes and changes tab
 TAP_MARKS = ("dot", "ring", "square", "diamond", "star", "finger", "none")
@@ -136,6 +148,14 @@ class Theme:
     log_empty: str = "nothing to show"  # what an empty log says
     log_empty_tone: str = "dim"
 
+    # the app and its cards: each overridable where the item is made
+    alert_timeout: float | None = 60.0  # seconds a banner shows before hiding as if tapped
+    alert_tone: str = "bad"  # a banner's colour
+    home_after: float = 30.0  # seconds untouched before a home tab takes the screen back
+    button_text: str = "run"  # what an idle button says
+    clock_format: str = "%H:%M"  # a clock card's strftime format
+    text_tone: str = "dim"  # a text card's tone
+
     def __post_init__(self) -> None:
         for name in COLOURS:
             object.__setattr__(self, name, colour(getattr(self, name)))
@@ -160,6 +180,10 @@ class Theme:
             raise ValueError(f"popup_transition must be one of {TRANSITIONS}")
         if min(self.popup_idle, self.double_tap_for, self.log_scroll_every) <= 0:
             raise ValueError("popup_idle, double_tap_for and log_scroll_every must be positive")
+        if self.alert_timeout is not None and self.alert_timeout <= 0:
+            raise ValueError("alert_timeout must be positive, or None to wait for a tap")
+        if self.home_after <= 0:
+            raise ValueError("home_after must be positive")
         if self.confirm_for <= 0 or self.button_show_for < 0:
             raise ValueError("confirm_for must be positive and button_show_for not negative")
 

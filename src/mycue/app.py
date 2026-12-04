@@ -11,12 +11,11 @@ from PIL import Image, ImageDraw
 
 from mycue import render as r
 from mycue.device import Gesture
-from mycue.theme import TRANSITIONS, Theme  # noqa: F401 - TRANSITIONS re-exported
+from mycue.theme import DEFAULT, TRANSITIONS, Theme  # noqa: F401 - TRANSITIONS re-exported
 
 log = logging.getLogger(__name__)
 
 CLOSE = object()  # returned from a pop-up page's tap to close it
-BANNER_S = 60.0  # a banner hides itself after this long, as if tapped (App's default)
 
 
 def ease(p: float) -> float:
@@ -60,13 +59,18 @@ class Banner:
         key: str,
         text: str,
         sub: str = "",
-        tone: str = "bad",
+        tone: str | None = None,
         confirm: bool | None = None,
         dismiss: Callable[[], bool] | None = None,
     ) -> None:
-        self.key, self.text, self.sub, self.tone = key, text, sub, tone
+        self.key, self.text, self.sub, self._tone = key, text, sub, tone
         self.confirm, self.dismiss = confirm, dismiss
         self.armed = False  # set while drawn: a first tap is waiting for the second
+
+    @property
+    def tone(self) -> str:
+        """The banner's colour: its own, or Theme.alert_tone."""
+        return r.theme().alert_tone if self._tone is None else self._tone
 
     def confirms(self) -> bool:
         return r.theme().alert_confirm if self.confirm is None else self.confirm
@@ -175,17 +179,18 @@ class App:
         banner: Callable[[], Banner | None] | None = None,
         clock: Callable[[], float] = time.time,
         theme: Theme | None = None,
-        banner_timeout: float | None = BANNER_S,
+        banner_timeout: float | None | object = DEFAULT,
     ) -> None:
         """Tabs are added with add_tab and alerts with add_alert; the swipe order is the tabs
         whose visible() is true, asked again before each frame and gesture. pages may instead
         be a fixed list or a function returning one.
 
         theme is what everything draws in (the default Theme() when None). banner_timeout is
-        how long a banner shows before hiding as if tapped; None keeps it up until tapped.
+        how long a banner shows before hiding as if tapped; None keeps it up until tapped; left
+        out, the theme's alert_timeout.
         """
         self.theme = theme or Theme()
-        self.banner_timeout = banner_timeout
+        self._banner_timeout = banner_timeout
         self.tabs: list[Page] = []
         self.alerts: list[Callable[[], Banner | None]] = [banner] if banner else []
         if pages is None:
@@ -226,6 +231,18 @@ class App:
     @property
     def current(self) -> Page:
         return self.stack[-1] if self.stack else self.pages[self.index]
+
+    @property
+    def banner_timeout(self) -> float | None:
+        """Seconds a banner shows before hiding as if tapped; None waits for the tap. The
+        theme's alert_timeout unless App was given one."""
+        if self._banner_timeout is DEFAULT:
+            return self.theme.alert_timeout
+        return self._banner_timeout  # type: ignore[return-value]
+
+    @banner_timeout.setter
+    def banner_timeout(self, value: float | None) -> None:
+        self._banner_timeout = value
 
     def active_banner(self) -> Banner | None:
         with r.using(self.theme):

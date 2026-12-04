@@ -57,6 +57,16 @@ tuples. Font paths expand `~`.
 | `log_hold` | `15.0` | seconds a log's auto-scroll waits after a swipe; per log, `hold=` |
 | `log_empty` | `'nothing to show'` | what an empty log says; per log, `empty=` |
 | `log_empty_tone` | `'dim'` | its tone; per log, `empty_tone=` |
+| `alert_timeout` | `60.0` | seconds a banner shows before hiding as if tapped; None waits for the tap; per app, `banner_timeout=` |
+| `alert_tone` | `'bad'` | a banner's colour; per alert, `tone=` |
+| `home_after` | `30.0` | seconds untouched before a home tab takes the screen back; per Display or tab, `home_after=` |
+| `button_text` | `'run'` | what an idle button says; per button, `text=` |
+| `clock_format` | `'%H:%M'` | a clock card's strftime format; per clock, `fmt=` |
+| `text_tone` | `'dim'` | a text card's tone; per card, `tone=` |
+
+Every default an item has lives here, and the item's own argument overrides it. Where None
+already means something (a `banner_timeout` or `home_after` of None means never), leaving
+the argument out is what takes the theme's: its default is `mycue.theme.DEFAULT`.
 
 `font`, `mono_font` and `value_font` are None by default, which means the system font. The
 `*_style` fields name an instance of a variable font. Sizes are the largest the text may be,

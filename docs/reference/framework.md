@@ -5,7 +5,7 @@ them are importable from `mycue`, and `render` from `mycue.render`.
 
 ## App
 
-`App(pages=None, banner=None, clock=time.time, theme=None, banner_timeout=60.0)`
+`App(pages=None, banner=None, clock=time.time, theme=None, banner_timeout=DEFAULT)`
 
 It holds the tabs, the popup stack and the alerts, turns gestures into navigation, and draws
 frames.
@@ -61,9 +61,9 @@ does (tappable only with a `tap`).
 | Stock widget | Is |
 | --- | --- |
 | `StatWidget(read, source=None, visible=None, tap=None, size=1.0, clocked=False, track=True, tap_when=None)` | `read()` returns a `Tile`; with `clocked`, `read(now)`. Greys out while `source`, or any source whose `.value` `read` touches, is stale; `track=False` leaves out the second. With `tap_when`, the card is tappable and marked only while `tap_when()` is true |
-| `ClockWidget(size=92, fmt="%H:%M", px=None)` | the time |
+| `ClockWidget(size=92, fmt=None, px=None)` | the time, in `fmt` or `Theme.clock_format` |
 | `ButtonWidget(label, action, confirm=True, text="run", visible=None, size=1.0, arm_for=3.0, show_for=5.0)` | runs `action()` on a thread when tapped (twice with `confirm`, within `arm_for` s); shows idle, armed, running, then done or failed for `show_for` s. `state` and `error` say where it is |
-| `MessageWidget(text, tone="dim")` | `text()` on a card |
+| `MessageWidget(text, tone=None)` | `text()` on a card, in `tone` or `Theme.text_tone` |
 
 `Tile(label, value, frac=None, tone="text")`: `frac` (0 to 1) draws a meter. A `tone` of good,
 warn or bad draws a dot, and dim greys the value.
@@ -95,7 +95,7 @@ read them. `issues_widget(issues)` is the counting card, and `IssuesLog(issues)`
 
 ## Banner
 
-`Banner(key, text, sub="", tone="bad", confirm=None, dismiss=None)`: the full-screen alert
+`Banner(key, text, sub="", tone=None, confirm=None, dismiss=None)`: the full-screen alert
 an alert function returns. `confirm` and `dismiss` are as for
 `alert` in the [Display](display.md) reference.
 
