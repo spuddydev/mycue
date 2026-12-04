@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
   a second tap within 3 s runs it, so brushing the strip runs nothing.
 - Theme fields for behaviour, each overridable per item: `confirm_for`, `alert_confirm`,
   `button_confirm`, `button_show_for`.
+- Popup and log defaults on the Theme, each overridable per popup or log: `popup_exits`,
+  `popup_idle`, `popup_transition`, `popup_confirm` (False closes on one tap),
+  `double_tap_for`, `log_scroll_every`, `log_hold`, `log_empty`, `log_empty_tone`. `Log` and
+  `ui.log` take `scroll_every`, `hold` and the Popup's arguments.
 - `ui.alert(..., confirm=, dismiss=)` and the same on `Banner`: confirm off hides on one
   tap; `dismiss` is a function that hides the banner as if tapped.
 - `tap_when=` on `StatWidget` and `ui.stat`: a tap target that is live, and

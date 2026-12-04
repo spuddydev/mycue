@@ -10,7 +10,9 @@ ui.stat("EVENTS", lambda: len(events), tap=ui.log("events", lambda: events))
 
 A row can be a string, `(tag, text)`, `(tag, text, tone)` or a `Row(tag, tone, text, right)`.
 The log scrolls itself one row at a time. A swipe moves a screen of rows and pauses the
-scrolling for 15 seconds. A double tap closes it, and so do 30 seconds untouched.
+scrolling for 15 seconds. A double tap closes it, and so do 30 seconds untouched. Each of
+these is a Theme default (`log_hold`, `popup_confirm`, `popup_idle` and the rest), which one
+log can override: `ui.log("events", rows, confirm=False)` closes on a single tap.
 
 `ui.log(name, rows, empty="all quiet", empty_tone="good", problem=lambda: ...)` sets the
 empty text and its tone. `problem` returns text explaining why there are no rows at all,
@@ -37,7 +39,7 @@ ui.stat(
 
 `exits` is any of:
 
-- `"double_tap"`: two taps close it; the first shows "tap again".
+- `"double_tap"`: two taps close it; the first shows "tap again". With `confirm=False`, one.
 - `"idle"`: closes after `idle` seconds untouched.
 - `"swipe_back"`: swiping right from its first tab closes it.
 

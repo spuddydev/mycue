@@ -68,20 +68,25 @@ class Log(ScrollLog):
     """A scrolling log popup from a function returning rows.
 
     rows may return Row objects, (tag, text) pairs, (tag, text, tone) triples or plain
-    strings.
+    strings. empty, empty_tone, scroll_every and hold default to the theme's log_* fields;
+    popup takes the Popup's exits, idle, transition and confirm.
     """
 
     def __init__(
         self,
         name: str,
         rows: Callable[[], list],
-        empty: str = "nothing to show",
-        empty_tone: str = "dim",
+        empty: str | None = None,
+        empty_tone: str | None = None,
         problem: Callable[[], str | None] | None = None,
         tone: str = "accent",
+        scroll_every: float | None = None,
+        hold: float | None = None,
+        **popup: Any,
     ) -> None:
-        super().__init__()
+        super().__init__(**popup)
         self.name, self.empty, self.empty_tone = name, empty, empty_tone
+        self.scroll_every, self.hold = scroll_every, hold
         self._rows, self._problem, self._tone = rows, problem, tone
 
     def problem(self) -> str | None:

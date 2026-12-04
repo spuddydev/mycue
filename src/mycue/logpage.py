@@ -2,7 +2,7 @@
 
 Rows scroll up one at a time. A swipe scrolls a screen of rows (left on, right back) and
 holds the auto-scroll for a while. Closing is the Popup's: a double tap, or 30 s
-untouched.
+untouched, by default. Speeds and the empty text come from the theme's log_* fields.
 """
 
 from __future__ import annotations
@@ -14,8 +14,6 @@ from mycue.popup import Popup
 
 ROW_H = 15
 ROWS = 3
-SCROLL_EVERY = 2.5
-MANUAL_HOLD_S = 15.0  # auto-scroll waits this long after a swipe
 TAG_W = 40
 
 
@@ -29,11 +27,15 @@ class Row:
 
 class ScrollLog(Popup):
     name = "log"
-    empty = "nothing to show"
-    empty_tone = "dim"
+    # None takes the theme's log_empty, log_empty_tone, log_scroll_every and log_hold
+    empty: str | None = None
+    empty_tone: str | None = None
+    scroll_every: float | None = None
+    hold: float | None = None
 
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, **popup) -> None:
+        """popup: the Popup's exits, idle, transition, confirm and relevant."""
+        super().__init__(**popup)
         self.start: float | None = None
         self.manual: int | None = None
         self.manual_at = 0.0
@@ -49,15 +51,18 @@ class ScrollLog(Popup):
     def offset(self, now: float, n: int) -> int:
         if n <= ROWS:
             return 0
+        t = r.theme()
+        every = t.log_scroll_every if self.scroll_every is None else self.scroll_every
+        hold = t.log_hold if self.hold is None else self.hold
         if self.manual is not None:
-            if now - self.manual_at < MANUAL_HOLD_S:
+            if now - self.manual_at < hold:
                 return self.manual % n
             # resume auto-scrolling from where the swipes left it
-            self.start = now - (self.manual % n) * SCROLL_EVERY
+            self.start = now - (self.manual % n) * every
             self.manual = None
         if self.start is None:
             self.start = now
-        return int((now - self.start) / SCROLL_EVERY) % n
+        return int((now - self.start) / every) % n
 
     def scroll(self, kind: str, now: float) -> bool:
         step = ROWS if kind == "swipe_left" else -ROWS
@@ -74,7 +79,10 @@ class ScrollLog(Popup):
         sub = "tap again" if self.closing(now) else f"{min(off + 1, n)}/{n}"
         r.title(d, self.name, sub)
         if problem or not rows:
-            msg, tone = (problem, "warn") if problem else (self.empty, self.empty_tone)
+            t = r.theme()
+            empty = t.log_empty if self.empty is None else self.empty
+            tone = t.log_empty_tone if self.empty_tone is None else self.empty_tone
+            msg, tone = (problem, "warn") if problem else (empty, tone)
             r.message(d, msg, tone)
             return
         t = r.theme()
