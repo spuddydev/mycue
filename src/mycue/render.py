@@ -230,7 +230,8 @@ def mark_shape(d: ImageDraw.ImageDraw, kind: str, x: int, y: int, size: int, fil
     elif kind == "star":
         # a five-point star is wider (2 cos 18 = 1.90 r) than tall (1 + cos 36 = 1.81 r):
         # size the width to the box and centre the height in it
-        outer = h / math.cos(math.pi / 10)
+        # one pixel wider than the box: a star covers less of it than a dot and reads smaller
+        outer = (h + 0.5) / math.cos(math.pi / 10)
         inner = outer * 0.47
         dy = outer * (1 - math.cos(math.pi / 5)) / 2
         pts = []
@@ -238,7 +239,7 @@ def mark_shape(d: ImageDraw.ImageDraw, kind: str, x: int, y: int, size: int, fil
             a = math.pi / 2 + i * math.pi / 5
             rad = outer if i % 2 == 0 else inner
             pts.append((rad * math.cos(a), dy - rad * math.sin(a)))
-        _cover(d, pts, x, y, size, fill)
+        _cover(d, pts, x, y, size + 2, fill)
     elif kind == "finger":
         # a pointing hand: an index finger rising from a rounded palm, all within the box
         fw = max(2, round(size * 0.3))

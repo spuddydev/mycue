@@ -143,6 +143,9 @@ def test_every_stock_tap_mark_fills_the_same_box(size):
         im = Image.new("L", (40, 40))
         r.mark_shape(ImageDraw.Draw(im), kind, 20, 20, size, 255)
         left, top, right, bottom = im.getbbox()
+        if kind == "star":  # a pixel bigger on purpose: a star reads smaller than a dot
+            assert right - left == size + 2 and bottom - top <= size + 2
+            continue
         assert abs((right - left) - size) <= 1, kind
         assert abs((bottom - top) - size) <= 1, kind
         assert left >= 20 - size // 2 and top >= 20 - size // 2, kind
