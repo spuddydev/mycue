@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Buttons: `ui.button(label, action)` and `ButtonWidget` run a function when tapped, on a
+  thread of their own, and show running, then done or failed. `confirm=True` (the default)
+  takes a second tap within 3 s, so brushing the strip runs nothing.
 - `tap_when=` on `StatWidget` and `ui.stat`: a tap target that is live, and
   marked, only while a function is true, so a card whose log would be empty is not tappable.
   The issues count uses it: no mark and no tap while there are no issues.

@@ -7,10 +7,13 @@ meter, status) and, optionally, the source it reads, so it greys out when that g
     StatWidget(lambda: Tile("CPU", pct(stats().cpu), stats().cpu), source=nas)
     StatWidget(read_trades, visible=lambda: connected(status))
     ClockWidget(width=92)
+    ButtonWidget("BACKUP", run_backup)
 """
 
 from __future__ import annotations
 
+import logging
+import threading
 from collections.abc import Callable
 from datetime import datetime
 
@@ -20,6 +23,8 @@ from mycue import poll
 from mycue import render as r
 from mycue.app import Page
 from mycue.poll import Poller
+
+log = logging.getLogger(__name__)
 
 
 class Widget:
@@ -118,3 +123,78 @@ class MessageWidget(Widget):
 
     def draw(self, d, left, right, now):
         r.message(d, self.text(), self.tone, x0=left)
+
+
+class ButtonWidget(Widget):
+    """A card that runs action() when tapped, on a thread of its own so the display keeps
+    drawing. With confirm (the default) the first tap arms it, "tap again", and a second tap
+    within arm_for seconds runs it, so brushing the strip runs nothing.
+
+    The card says what is happening: text while idle, then "running", then "done" or
+    "failed" for show_for seconds. A raise is a failure, logged with its error. Taps do
+    nothing while it runs. Running a command is the action's job: subprocess.run in it."""
+
+    def __init__(
+        self,
+        label: str,
+        action: Callable[[], object],
+        confirm: bool = True,
+        text: str = "run",
+        visible: Callable[[], bool] | None = None,
+        size: float | int = 1.0,
+        arm_for: float = 3.0,
+        show_for: float = 5.0,
+    ) -> None:
+        self.label, self.action, self.confirm, self.text = label, action, confirm, text
+        self._visible, self.size = visible, size
+        self.arm_for, self.show_for = arm_for, show_for
+        self.state = "idle"  # idle, armed, running, done or failed
+        self.error: str | None = None
+        self._since: float | None = None  # when armed, or when done or failed was first drawn
+
+    def visible(self) -> bool:
+        return self._visible() if self._visible else True
+
+    @property
+    def tappable(self) -> bool:
+        return self.state != "running"
+
+    def tap(self, x: int, now: float = 0.0) -> Page | None:
+        self._expire(now)
+        if self.state == "running":
+            return None
+        if self.confirm and self.state != "armed":
+            self.state, self._since = "armed", now
+            return None
+        self.state, self._since, self.error = "running", None, None
+        threading.Thread(target=self._run, name=f"button {self.label}", daemon=True).start()
+        return None
+
+    def _run(self) -> None:
+        try:
+            self.action()
+            self.state = "done"
+        except Exception as e:  # noqa: BLE001 - a failing action never takes the display down
+            self.error = f"{type(e).__name__}: {e}"
+            log.warning("button %s failed: %s", self.label, self.error)
+            self.state = "failed"
+        poll.updated.set()  # show the outcome now, not at the next idle redraw
+
+    def _expire(self, now: float) -> None:
+        if self.state in ("done", "failed") and self._since is None:
+            self._since = now
+        hold = self.arm_for if self.state == "armed" else self.show_for
+        since = now if self._since is None else self._since
+        if self.state in ("armed", "done", "failed") and now - since > hold:
+            self.state, self._since = "idle", None
+
+    def draw(self, d, left, right, now):
+        self._expire(now)
+        value, tone = {
+            "idle": (self.text, "text"),
+            "armed": ("tap again", "warn"),
+            "running": ("running", "dim"),
+            "done": ("done", "good"),
+            "failed": ("failed", "bad"),
+        }[self.state]
+        r.tile(d, left, right, r.Tile(self.label, value, tone=tone), tappable=self.tappable)

@@ -42,7 +42,7 @@ from mycue.logpage import Row, ScrollLog
 from mycue.poll import Poller
 from mycue.tabs import Head, Tab
 from mycue.theme import Theme
-from mycue.widgets import ClockWidget, MessageWidget, StatWidget, Widget
+from mycue.widgets import ButtonWidget, ClockWidget, MessageWidget, StatWidget, Widget
 
 log = logging.getLogger(__name__)
 
@@ -342,6 +342,23 @@ class Display:
         """A line of text on a card."""
         w = MessageWidget(lambda: str(_call(text)), tone=tone)
         w.size = size
+        return self._add(w)
+
+    def button(
+        self,
+        label: str,
+        action: Callable[[], object],
+        *,
+        confirm: bool = True,
+        text: str = "run",
+        size: float | int = 1.0,
+        visible: Callable[[], bool] | None = None,
+    ) -> ButtonWidget:
+        """A card that runs action() when tapped, on its own thread. confirm: the first tap
+        arms it ("tap again") and a second within 3 s runs it; False runs on one tap. text:
+        what the card says while idle. It then says running, then done or failed (a raise,
+        logged). Run a command with subprocess.run inside action."""
+        w = ButtonWidget(label, action, confirm=confirm, text=text, visible=visible, size=size)
         return self._add(w)
 
     def issues(self, *, size: float | int = 1.0) -> Widget:

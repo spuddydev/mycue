@@ -194,3 +194,68 @@ def test_issues_widget_is_tappable_only_with_issues():
     assert not w.tappable and w.tap(0) is None
     found.append("disk full")
     assert w.tappable and w.tap(0) is not None
+
+
+def _settle(button, timeout=2.0):
+    import time
+
+    end = time.monotonic() + timeout
+    while button.state == "running" and time.monotonic() < end:
+        time.sleep(0.005)
+
+
+def test_button_needs_a_second_tap_to_run_and_shows_the_outcome():
+    from mycue.widgets import ButtonWidget
+
+    runs = []
+    b = ButtonWidget("GO", lambda: runs.append(1))
+    assert b.tappable and b.tap(0, now=10.0) is None
+    assert b.state == "armed" and runs == []
+    b.tap(0, now=11.0)
+    _settle(b)
+    assert runs == [1] and b.state == "done"
+    draw(Tab("t", [b]), now=12.0)  # the outcome starts showing
+    draw(Tab("t", [b]), now=18.0)  # and clears after show_for
+    assert b.state == "idle"
+
+
+def test_an_armed_button_disarms_after_arm_for():
+    from mycue.widgets import ButtonWidget
+
+    runs = []
+    b = ButtonWidget("GO", lambda: runs.append(1))
+    b.tap(0, now=0.0)
+    b.tap(0, now=5.0)  # too late: this arms it again instead
+    assert b.state == "armed" and runs == []
+
+
+def test_button_without_confirm_runs_on_one_tap_and_reports_a_failure():
+    import threading
+
+    from mycue import poll
+    from mycue.widgets import ButtonWidget
+
+    gate = threading.Event()
+
+    def boom():
+        gate.wait(1)
+        raise RuntimeError("nope")
+
+    poll.updated.clear()
+    b = ButtonWidget("GO", boom, confirm=False)
+    b.tap(0, now=0.0)
+    assert b.state == "running" and not b.tappable
+    b.tap(0, now=0.1)  # ignored while it runs
+    gate.set()
+    _settle(b)
+    assert b.state == "failed" and b.error == "RuntimeError: nope"
+    assert poll.updated.is_set()  # the outcome wakes the run loop
+
+
+def test_ui_button_goes_in_the_tab():
+    import mycue as mc
+
+    ui = mc.Display()
+    with ui.tab("t") as tab:
+        b = ui.button("GO", lambda: None, confirm=False, text="start")
+    assert tab.widgets == [b] and b.text == "start" and not b.confirm
