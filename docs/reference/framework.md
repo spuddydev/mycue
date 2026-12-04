@@ -47,7 +47,8 @@ A header card and a row of widgets. It lays out its visible widgets by `size`. A
 the card under the finger (in a gap or past an edge, the nearest card) and does nothing on a
 card that isn't tappable or on the header; the tab opens nothing itself. `hit(x)` returns the widget a tap at x means. `head(now)`
 returns `(name, sub, tone)`. `message()` returns `(text, tone)` to replace the widgets, or
-None. `add(widget)` appends a widget. With `home_after`, the tab is home (see
+None. `add(widget)` appends a widget. `add_alert(fn)` adds an alert for this tab alone (see
+`alert(tab=True)` in the [Display](display.md) reference). With `home_after`, the tab is home (see
 [Display](display.md)).
 
 ## Widget
@@ -95,7 +96,7 @@ read them. `issues_widget(issues)` is the counting card, and `IssuesLog(issues)`
 
 ## Banner
 
-`Banner(key, text, sub="", tone=None, confirm=None, dismiss=None)`: the full-screen alert
+`Banner(key, text, sub="", tone=None, confirm=None, dismiss=None, switch=None)`: the full-screen alert
 an alert function returns. `confirm` and `dismiss` are as for
 `alert` in the [Display](display.md) reference.
 

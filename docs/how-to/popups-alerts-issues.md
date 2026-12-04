@@ -59,6 +59,17 @@ While `when()` is true, a banner covers the screen. Two taps hide it (one with
 stops holding, or until its text (or `key=`) changes. When several alerts hold, the first one
 added wins.
 
+An alert can belong to one tab instead. Write it inside the tab's block with `tab=True`:
+
+```python
+with ui.tab("nas"):
+    ui.stat("DISK", disk, unit="%")
+    ui.alert("Disk almost full", when=lambda: disk() > 95, tab=True, tone="warn")
+```
+
+Its banner covers only that tab, and you can swipe away from it. Anywhere else, the tab's page
+dot turns the alert's colour. `switch=True` jumps to the tab when the alert starts.
+
 ## Issues
 
 Issues are a list of things that need a look, gathered from anywhere and counted on one card:

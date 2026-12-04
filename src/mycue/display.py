@@ -410,8 +410,13 @@ class Display:
         key: str | None = None,
         confirm: bool | None = None,
         dismiss: Callable[[], bool] | None = None,
+        tab: bool = False,
+        switch: bool | None = None,
     ) -> None:
         """A banner over everything while when() is true, until tapped away. Earlier alerts win.
+        tab: inside a `with ui.tab(...)` block, the alert is that tab's alone: its banner shows
+        only while the tab is on screen, the tab's page dot takes its colour meanwhile, and
+        switch (Theme.alert_switch when None) jumps to the tab when it starts holding.
         key: what makes it the same alert; a new key shows again after one was tapped away.
         confirm: hide on a second tap, the first saying "tap again" (Theme.alert_confirm when
         None). dismiss: a function; while true the banner is hidden as if tapped."""
@@ -421,12 +426,25 @@ class Display:
                 if not when():
                     return None
                 t = str(_call(text))
-                return Banner(key or t, t, str(_call(sub)), tone, confirm=confirm, dismiss=dismiss)
+                return Banner(
+                    key or t,
+                    t,
+                    str(_call(sub)),
+                    tone,
+                    confirm=confirm,
+                    dismiss=dismiss,
+                    switch=switch,
+                )
             except Exception as e:  # noqa: BLE001
                 log.debug("alert %s failed: %s", text, e)
                 return None
 
-        self.app.add_alert(banner)
+        if not tab:
+            self.app.add_alert(banner)
+        elif self._tab is None:
+            raise RuntimeError("a tab alert goes inside a tab: with ui.tab('name'): ...")
+        else:
+            self._tab.add_alert(banner)
 
     def issue(
         self, tag: str, find: Callable[[], list[str]], when: Callable[[], bool] | None = None

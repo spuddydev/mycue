@@ -151,6 +151,7 @@ class Theme:
     # the app and its cards: each overridable where the item is made
     alert_timeout: float | None = 60.0  # seconds a banner shows before hiding as if tapped
     alert_tone: str = "bad"  # a banner's colour
+    alert_switch: bool = False  # a tab's alert jumps to its tab when it starts holding
     home_after: float = 30.0  # seconds untouched before a home tab takes the screen back
     button_text: str = "run"  # what an idle button says
     clock_format: str = "%H:%M"  # a clock card's strftime format

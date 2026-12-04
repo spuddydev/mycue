@@ -127,7 +127,7 @@ explaining why there are no rows, shown in amber. The rest override the theme fo
 auto-scroll), and the Popup's `exits`, `idle`, `transition` and `confirm` (`confirm=False`
 closes it on one tap).
 
-### `alert(text, when, *, sub="", tone=None, key=None, confirm=None, dismiss=None)`
+### `alert(text, when, *, sub="", tone=None, key=None, confirm=None, dismiss=None, tab=False, switch=None)`
 
 A banner while `when()` is true. `text` and `sub` may be functions. `key` decides whether this
 is the same alert: one tapped away shows again when its key changes. The key is the text when
@@ -137,6 +137,12 @@ None. A `when` that raises counts as false.
 first saying "tap again to hide"; False hides on one tap; None takes `Theme.alert_confirm`
 (on). `dismiss`: a function; when it returns true the banner hides as if tapped, without
 the alert having to stop holding.
+
+`tab=True`, inside a `with ui.tab(...)` block, makes the alert that tab's alone. Its banner
+shows only while the tab is on screen, and a swipe can leave it. On any other tab, the tab's
+page dot takes the alert's colour until you go there. With `switch` (`Theme.alert_switch`,
+off, when None), the screen jumps to the tab when the alert starts holding, once per key.
+App-wide alerts win over tab ones.
 
 ### `issue(tag, find, when=None)`
 

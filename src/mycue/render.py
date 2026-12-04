@@ -395,8 +395,11 @@ def tiles(
         tile(d, left, right, t, dim)
 
 
-def dots(d: ImageDraw.ImageDraw, count: int, current: int) -> None:
-    """Page indicator along the bottom of the header card: a dash for this page."""
+def dots(
+    d: ImageDraw.ImageDraw, count: int, current: int, marks: dict[int, str] | None = None
+) -> None:
+    """Page indicator along the bottom of the header card: a dash for this page. marks gives a
+    page a tone: its dot takes that colour, a little larger (a tab alert waiting there)."""
     t = _active
     if count < 2 or not t.title_width:
         return
@@ -407,6 +410,8 @@ def dots(d: ImageDraw.ImageDraw, count: int, current: int) -> None:
         x = t.margin + 7 + i * step
         if i == current:
             d.rounded_rectangle([x, y, x + 4, y + 2], radius=1, fill=t.text)
+        elif marks and i in marks:
+            d.ellipse([x, y - 1, x + 4, y + 3], fill=ink(marks[i]))
         else:
             d.rounded_rectangle([x + 1, y, x + 3, y + 2], radius=1, fill=t.faint)
 

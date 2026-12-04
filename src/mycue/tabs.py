@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from mycue import render as r
-from mycue.app import Page
+from mycue.app import Banner, Page
 from mycue.widgets import Widget
 
 Head = tuple[str, str, str]  # name, sub line, tone ("accent", or "warn" for trouble)
@@ -42,10 +42,17 @@ class Tab(Page):
         self.widgets = list(widgets or [])
         self._head, self.sub, self._message = head, sub, message
         self._visible = visible
+        self.alerts: list[Callable[[], Banner | None]] = []
         self._boxes: list[tuple[Widget, tuple[int, int]]] = []
 
     def add(self, widget: Widget) -> Tab:
         self.widgets.append(widget)
+        return self
+
+    def add_alert(self, alert: Callable[[], Banner | None]) -> Tab:
+        """An alert for this tab alone: its banner shows only while this tab is on screen, and
+        meanwhile the tab's page dot takes its colour. App-wide alerts win; earlier wins."""
+        self.alerts.append(alert)
         return self
 
     def visible(self) -> bool:
