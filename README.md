@@ -171,6 +171,7 @@ Nexus (`build().preview("out.png")`).
 | `custom_widget.py` | a widget of your own, drawn into its box |
 | `theming.py` | colours, fonts and spacing |
 | `pomodoro.py` | a button that starts and stops a 25/5 loop, clocked cards, and a tab alert at each phase change |
+| `now_playing.py` | a track card and one-tap play/pause and next buttons, over a stub player |
 
 ## Make it yours
 
