@@ -243,3 +243,70 @@ def test_app_defaults_come_from_the_theme_and_items_override_them():
         ButtonWidget("B", lambda: None).draw(d, 0, 200, 0.0)
         ClockWidget().draw(d, 0, 200, 0.0)
         txt.draw(d, 0, 200, 0.0)
+
+
+def _settle(app):
+    app.frame()
+    while app.animating:
+        app.frame()
+
+
+def test_a_tab_alert_shows_only_on_its_tab_and_marks_its_dot_elsewhere():
+    from mycue.tabs import Tab
+
+    on = [False]
+    a, b = Tab("a"), Tab("b")
+    b.add_alert(lambda: Banner("hot", "Too hot") if on[0] else None)
+    app = App().add_tab(a).add_tab(b)
+    on[0] = True
+    _settle(app)
+    assert app.active_banner() is None and app._marks == {1: "bad"}  # waiting on b
+    app.handle(g("swipe_left"))
+    _settle(app)
+    assert app.current is b and app.active_banner().key == "hot"
+    app.handle(g("swipe_right"))  # a tab's banner can be swiped away from
+    _settle(app)
+    assert app.current is a and app.active_banner() is None
+
+
+def test_app_wide_alerts_win_over_a_tab_alert():
+    from mycue.tabs import Tab
+
+    t = Tab("t")
+    t.add_alert(lambda: Banner("tab", "Tab"))
+    app = App(banner=lambda: Banner("app", "App")).add_tab(t)
+    assert app.active_banner().key == "app"
+    app.handle(g("swipe_left"))  # an app banner holds the screen: no swipe
+    assert app.current is t
+
+
+def test_a_tab_alert_with_switch_jumps_to_its_tab_once():
+    from mycue.tabs import Tab
+
+    on = [False]
+    a, b = Tab("a"), Tab("b")
+    b.add_alert(lambda: Banner("hot", "Too hot", confirm=False, switch=True) if on[0] else None)
+    app = App().add_tab(a).add_tab(b)
+    _settle(app)
+    on[0] = True
+    _settle(app)
+    assert app.current is b and app.active_banner().key == "hot"
+    app.handle(g("tap"))  # hidden
+    app.handle(g("swipe_right"))
+    _settle(app)
+    _settle(app)
+    assert app.current is a  # no jump back for the same key
+
+
+def test_ui_alert_tab_true_goes_on_the_tab():
+    import pytest
+
+    import mycue as mc
+
+    ui = mc.Display()
+    with ui.tab("t") as t:
+        ui.alert("Hot", when=lambda: True, tab=True, switch=True)
+    assert len(t.alerts) == 1 and ui.app.alerts == []
+    assert t.alerts[0]().switch
+    with pytest.raises(RuntimeError):
+        ui.alert("x", when=lambda: True, tab=True)

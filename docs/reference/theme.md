@@ -59,6 +59,7 @@ tuples. Font paths expand `~`.
 | `log_empty_tone` | `'dim'` | its tone; per log, `empty_tone=` |
 | `alert_timeout` | `60.0` | seconds a banner shows before hiding as if tapped; None waits for the tap; per app, `banner_timeout=` |
 | `alert_tone` | `'bad'` | a banner's colour; per alert, `tone=` |
+| `alert_switch` | `False` | a tab's alert jumps to its tab when it starts holding; per alert, `switch=` |
 | `home_after` | `30.0` | seconds untouched before a home tab takes the screen back; per Display or tab, `home_after=` |
 | `button_text` | `'run'` | what an idle button says; per button, `text=` |
 | `clock_format` | `'%H:%M'` | a clock card's strftime format; per clock, `fmt=` |

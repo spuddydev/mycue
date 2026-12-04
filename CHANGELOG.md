@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Tab alerts: `ui.alert(..., tab=True)` and `Tab.add_alert`. The banner shows only on its
+  tab, a swipe can leave it, and the tab's page dot takes its colour meanwhile.
+  `switch=True` (or `Theme.alert_switch`) jumps to the tab when it starts. App-wide alerts
+  win.
 - Buttons: `ui.button(label, action)` and `ButtonWidget` run a function when tapped, on a
   thread of their own, and show running, then done or failed. With confirm (the default)
   a second tap within 3 s runs it, so brushing the strip runs nothing.

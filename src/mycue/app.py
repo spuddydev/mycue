@@ -52,7 +52,9 @@ class Banner:
     """A full-screen alert that takes over until tapped away, keyed by what it is about.
 
     confirm: hide on a second tap, the first showing "tap again" (Theme.alert_confirm when
-    None). dismiss: a function; while it returns true the banner is hidden as if tapped."""
+    None). dismiss: a function; while it returns true the banner is hidden as if tapped.
+    switch: for a tab's alert, jump to that tab when it starts holding (Theme.alert_switch
+    when None)."""
 
     def __init__(
         self,
@@ -62,15 +64,21 @@ class Banner:
         tone: str | None = None,
         confirm: bool | None = None,
         dismiss: Callable[[], bool] | None = None,
+        switch: bool | None = None,
     ) -> None:
         self.key, self.text, self.sub, self._tone = key, text, sub, tone
-        self.confirm, self.dismiss = confirm, dismiss
+        self.confirm, self.dismiss, self._switch = confirm, dismiss, switch
         self.armed = False  # set while drawn: a first tap is waiting for the second
 
     @property
     def tone(self) -> str:
         """The banner's colour: its own, or Theme.alert_tone."""
         return r.theme().alert_tone if self._tone is None else self._tone
+
+    @property
+    def switch(self) -> bool:
+        """For a tab's alert: jump to the tab when it starts holding (Theme.alert_switch)."""
+        return r.theme().alert_switch if self._switch is None else self._switch
 
     def confirms(self) -> bool:
         return r.theme().alert_confirm if self.confirm is None else self.confirm
@@ -114,6 +122,7 @@ class Alerts:
         self.shown_at: float | None = None
         self.dismissed: str | None = None
         self.armed_at: float | None = None
+        self.switched: str | None = None  # the key a switch to this tab was made for
 
     def first(self) -> Banner | None:
         for fn in self.fns:
@@ -127,7 +136,7 @@ class Alerts:
         is on screen now, which starts its timeout."""
         b = self.first()
         if b is None:
-            self.key = self.shown_at = self.dismissed = self.armed_at = None
+            self.key = self.shown_at = self.dismissed = self.armed_at = self.switched = None
             return None
         if b.key != self.key:
             self.key, self.shown_at, self.armed_at = b.key, None, None
@@ -201,6 +210,9 @@ class App:
         self.index = 0
         self.stack: list[Page] = []
         self._alerts = Alerts(self.alerts)
+        self._tab_alerts: dict[int, Alerts] = {}  # by id(tab), for tabs with alerts
+        self._shown: Alerts | None = None  # whose banner is on screen
+        self._marks: dict[int, str] = {}  # page index -> tone of a tab alert waiting there
         self._clock = clock
         self._slide: list[int] | None = None  # from, to, released dx, frames shown
         self._fade: list | None = None  # the image faded from, frames shown
@@ -244,9 +256,50 @@ class App:
     def banner_timeout(self, value: float | None) -> None:
         self._banner_timeout = value
 
+    def _tab_slot(self, page: Page) -> Alerts | None:
+        fns = getattr(page, "alerts", None)
+        if not fns:
+            return None
+        slot = self._tab_alerts.get(id(page))
+        if slot is None:
+            slot = self._tab_alerts[id(page)] = Alerts(fns)
+        return slot
+
     def active_banner(self) -> Banner | None:
+        """The banner on screen: an app-wide alert's, else the shown tab's own alert's (with
+        no popup open over it). App-wide alerts win."""
         with r.using(self.theme):
-            return self._alerts.holding(self._clock(), True, self.banner_timeout)
+            now = self._clock()
+            b = self._alerts.holding(now, True, self.banner_timeout)
+            self._shown = self._alerts if b is not None else None
+            if b is None and not self.stack and self.pages:
+                slot = self._tab_slot(self.pages[self.index])
+                if slot is not None:
+                    b = slot.holding(now, True, self.banner_timeout)
+                    if b is not None:
+                        self._shown, slot.switched = slot, b.key
+            return b
+
+    def _tab_banner_up(self) -> bool:
+        """Whether the banner on screen is the shown tab's own, which a swipe may leave."""
+        return self.active_banner() is not None and self._shown is not self._alerts
+
+    def _watch_tabs(self, now: float) -> None:
+        """Tab alerts on tabs not shown: mark their page dots, and jump to one that switches."""
+        self._marks = {}
+        for i, page in enumerate(self.pages):
+            slot = self._tab_slot(page)
+            if slot is None or (i == self.index and not self.stack):
+                continue
+            b = slot.holding(now, False, self.banner_timeout)
+            if b is None:
+                continue
+            self._marks[i] = b.tone
+            if b.switch and slot.switched != b.key and self._alerts.first() is None:
+                slot.switched = b.key
+                self.stack.clear()
+                self.index, self._slide, self._touched = i, None, now
+                self.fade()
 
     def _view(self) -> tuple:
         """What is on screen, as far as transitions care: the tab, the popup and its tab."""
@@ -297,10 +350,12 @@ class App:
     def _handle(self, g: Gesture) -> None:
         self.sync()
         banner = self.active_banner()
-        if banner is not None:
+        tab_banner = banner is not None and self._shown is not self._alerts
+        if banner is not None and self._shown is not None:
             if g.kind == "tap":
-                self._alerts.tap(banner, self._clock())
-            return
+                self._shown.tap(banner, self._clock())
+            if not (tab_banner and g.kind in ("swipe_left", "swipe_right")):
+                return
         now = self._clock()
         if g.kind == "tap":
             opened = self.current.tap(g.x, now)
@@ -311,7 +366,9 @@ class App:
                 opened.opened(now)
                 self.stack.append(opened)
             return
-        if g.kind not in ("swipe_left", "swipe_right") or self.current.swipe(g.kind, now):
+        if g.kind not in ("swipe_left", "swipe_right"):
+            return
+        if not tab_banner and self.current.swipe(g.kind, now):
             return
         if self.stack:
             self.stack.pop()
@@ -331,13 +388,18 @@ class App:
             not self.stack
             and self._fade is None
             and len(self.pages) > 1
-            and self.active_banner() is None
+            and (self.active_banner() is None or self._tab_banner_up())
         )
 
     def _page_image(self, i: int, now: float) -> Image.Image:
         img, d = r.canvas()
-        self.pages[i].draw(img, d, now)
-        r.dots(d, len(self.pages), i)
+        slot = self._tab_slot(self.pages[i])
+        b = slot.holding(now, i == self.index, self.banner_timeout) if slot else None
+        if b is not None and not (i == self.index and self._alerts.first() is not None):
+            b.draw(img, d, now)  # a tab's alert slides with its tab
+        else:
+            self.pages[i].draw(img, d, now)
+        r.dots(d, len(self.pages), i, marks=self._marks)
         return img
 
     def _pair(self, a: int, b: int, offset: int, now: float) -> bytes:
@@ -365,6 +427,7 @@ class App:
             self.stack.pop()
             self.fade()
         self._go_home(now)
+        self._watch_tabs(now)
         if self._fade is not None:
             # frame-stepped like the slide: out to black, then in
             src, shown = self._fade
@@ -405,5 +468,5 @@ class App:
         else:
             self.current.draw(img, d, now)
             if not self.stack:
-                r.dots(d, len(self.pages), self.index)
+                r.dots(d, len(self.pages), self.index, marks=self._marks)
         return img
