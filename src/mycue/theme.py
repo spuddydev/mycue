@@ -19,6 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from mycue.device import HEIGHT
+from mycue.media import FITS, Picture, Source
 
 Colour = tuple[int, int, int]
 
@@ -112,6 +113,13 @@ class Theme:
     gap: int = 4  # between cards
     radius: int = 6  # card corners
     card_opacity: float = 1.0  # 0 to 1: below 1 the background shows through the cards
+
+    # pictures: a background drawn over bg behind everything (a path or a Picture), and how
+    # pictures fit their box unless they say (see mycue.media)
+    background: Source | Picture | None = None
+    image_fit: str = "cover"  # one of media.FITS
+    image_smooth: bool = True  # False scales with nearest neighbour, for pixel art
+    frame_rate: float = 15.0  # the most redraws a second an animation asks for
     title_width: int = 66  # the header card, gap included; 0 for none
     meter_height: int = 3
 
@@ -173,6 +181,13 @@ class Theme:
                 object.__setattr__(self, name, os.path.expanduser(str(path)))
         if not 0 <= self.meter_warn <= self.meter_bad:
             raise ValueError("meter_warn must be between 0 and meter_bad")
+        if self.background is not None:
+            if not isinstance(self.background, Picture):
+                object.__setattr__(self, "background", Picture(self.background))
+        if self.image_fit not in FITS:
+            raise ValueError(f"image_fit must be one of {', '.join(FITS)}")
+        if self.frame_rate <= 0:
+            raise ValueError("frame_rate must be positive")
         if not 0 <= self.card_opacity <= 1:
             raise ValueError("card_opacity must be between 0 and 1")
         if self.slide_frames < 1 or self.fade_frames < 1:

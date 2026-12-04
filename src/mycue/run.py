@@ -18,9 +18,10 @@ log = logging.getLogger(__name__)
 def run(nexus: Nexus, app: App, check_every: float = 5.0) -> None:
     """Show app on nexus until it is unplugged or a write fails.
 
-    Idle, it redraws once a second, and at once when a source finishes a poll. While a finger
-    drags or a slide or fade plays, it redraws as fast as frames upload (about 45 ms each),
-    reading touch input between frames. A frame identical to the last one is not sent again.
+    Idle, it redraws once a second, at once when a source finishes a poll, and when an
+    animation drawn last frame asks to (app.wake_in, capped by the theme's frame_rate). While
+    a finger drags or a slide or fade plays, it redraws as fast as frames upload (about 45 ms
+    each), reading touch input between frames. A frame identical to the last one is not sent again.
     """
     log.info("running")
     last: bytes | None = None
@@ -29,7 +30,9 @@ def run(nexus: Nexus, app: App, check_every: float = 5.0) -> None:
     try:
         while True:
             busy = drag is not None or app.animating
-            touch = nexus.poll(1 if busy else 50)
+            # idle, wait for touch until the next draw is due, at most 50 ms
+            wait = 1 if busy else max(1, min(50, int((next_draw - time.monotonic()) * 1000)))
+            touch = nexus.poll(wait)
             now = time.monotonic()
             for g in touch.gestures:
                 app.handle(g)
@@ -42,7 +45,8 @@ def run(nexus: Nexus, app: App, check_every: float = 5.0) -> None:
                 if frame != last:
                     nexus.show(frame)
                     last = frame
-                next_draw = now + 1.0
+                wake = getattr(app, "wake_in", None)
+                next_draw = now + (1.0 if wake is None else min(1.0, wake))
             if now >= next_check:
                 if not Nexus.connected():
                     break

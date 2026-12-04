@@ -35,6 +35,10 @@ tuples. Font paths expand `~`.
 | `gap` | `4` | between cards |
 | `radius` | `6` | card corners |
 | `card_opacity` | `1.0` | 0 to 1; below 1 the surface (or a background) shows through the cards |
+| `background` | `None` | a picture over `bg` behind everything: a path, bytes, a Pillow image or a `Picture`; GIFs animate |
+| `image_fit` | `'cover'` | how pictures fit their box unless they say: `cover`, `contain`, `stretch`, `tile`, `none` |
+| `image_smooth` | `True` | False scales pictures with nearest neighbour, for pixel art |
+| `frame_rate` | `15.0` | the most redraws a second an animation asks for |
 | `title_width` | `66` | the header card, gap included; 0 for none |
 | `meter_height` | `3` | bar thickness |
 | `tap_mark` | `'dot'` | what marks a card a tap opens: `dot`, `ring`, `square`, `diamond`, `star`, `finger`, `none`, or a function |
@@ -84,7 +88,7 @@ with ui.tab("music", theme={"bg": "#1a1030", "panel": "#2a1848", "card_opacity":
     ...
 ```
 
-`margin` and `gap` change there too. Cards keep their text at fixed offsets, so a margin over
+A tab's theme can set its own `background`, and `margin` and `gap` change there too. Cards keep their text at fixed offsets, so a margin over
 about 4 crowds the label onto the value.
 
 ## The tap mark

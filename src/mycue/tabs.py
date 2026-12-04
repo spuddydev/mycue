@@ -91,6 +91,7 @@ class Tab(Page):
             return
         with r.using(t):
             d.rectangle([0, 0, r.WIDTH, r.HEIGHT], fill=t.bg)
+            r.backdrop(img, now)
             self._draw(img, d, now)
 
     def _draw(self, img, d, now):

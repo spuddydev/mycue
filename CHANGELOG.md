@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Pictures: `Picture(source, fit=, smooth=)` loads a still image or an animated GIF (APNG,
+  WebP), fitted to its box by `cover`, `contain`, `stretch`, `tile` or `none`.
+  `Theme.background` draws one behind everything, and a tab's theme can set its own.
+  Animations play at their own speed: the run loop redraws when the next frame is due
+  (`render.wake`, `App.wake_in`), at most `Theme.frame_rate` times a second.
 - A tab can have its own theme: `Tab(theme=)` and `ui.tab(theme=)` take a `Theme` or a dict
   of fields to change, such as `bg`, `panel`, `card_opacity`, `margin` and `gap`.
 - `Theme.card_opacity` (default 1.0, opaque) lets the surface show through cards.
