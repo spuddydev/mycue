@@ -19,7 +19,7 @@ class Pomodoro:
         self.started = None if self.started else self.clock()
 
     def at(self, now: float) -> tuple[str, float, float, int, int] | None:
-        """(phase, seconds left, fraction done, rounds done, cycle) at now; None when off."""
+        """(phase, seconds left, fraction done, rounds done, cycle) at now, or None when off."""
         if self.started is None:
             return None
         cycle, into = divmod(now - self.started, WORK + BREAK)

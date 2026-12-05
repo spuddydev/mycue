@@ -5,12 +5,12 @@
 
 A Picture loads its frames once and fits them to each size it is drawn at, caching the
 result. An animation loops on the frame's time, so it plays at its own speed however often
-the screen redraws; a redraw that comes late skips frames rather than slowing down.
+the screen redraws. A redraw that comes late skips frames rather than slowing down.
 
 fit is how the picture meets its box (FITS):
 
 - "cover" fills the box and crops what spills over, keeping the shape
-- "contain" fits it all inside, keeping the shape; the rest stays clear
+- "contain" fits it all inside and leaves the rest clear, keeping the shape
 - "stretch" fills the box exactly, changing the shape
 - "tile" repeats it at its own size from the top left
 - "none" shows it at its own size, centred and cropped
@@ -28,7 +28,7 @@ from os import PathLike
 from PIL import Image, ImageSequence
 
 FITS = ("cover", "contain", "stretch", "tile", "none")
-MIN_FRAME_S = 0.02  # GIFs that say 0 ms mean "as fast as you can"; browsers use about this
+MIN_FRAME_S = 0.02  # GIFs that say 0 ms mean "as fast as you can". Browsers use about this
 
 Source = str | PathLike | bytes | Image.Image
 
@@ -36,7 +36,7 @@ Source = str | PathLike | bytes | Image.Image
 class Drawable:
     """Anything drawn into a box like a picture: a Picture, or a canvas.Sketch.
 
-    at(now) gives (frame, seconds until it changes or None); image(w, h, now, fit, smooth)
+    at(now) gives (frame, seconds until it changes or None). image(w, h, now, fit, smooth)
     gives that frame as an RGBA image of w x h."""
 
     def at(self, now: float) -> tuple[int, float | None]:

@@ -39,7 +39,7 @@ ui.stat(
 
 `exits` is any of:
 
-- `"double_tap"`: two taps close it; the first shows "tap again". With `confirm=False`, one.
+- `"double_tap"`: two taps close it, the first showing "tap again". With `confirm=False` one does.
 - `"idle"`: closes after `idle` seconds untouched.
 - `"swipe_back"`: swiping right from its first tab closes it.
 
@@ -54,10 +54,10 @@ ui.alert("Disk almost full", when=lambda: free() < 5, sub="under 5 GB", tone="ba
 
 While `when()` is true, a banner covers the screen. Two taps hide it (one with
 `confirm=False`, or for every alert with `Theme(alert_confirm=False)`), and so does
-`dismiss=` returning true. So does `banner_timeout`
-(`Theme.alert_timeout`, 60 s, or a `Display` argument; None waits for the tap). After that it stays hidden until it
-stops holding, or until its text (or `key=`) changes. When several alerts hold, the first one
-added wins.
+`dismiss=` returning true. So does `banner_timeout`, which is `Theme.alert_timeout` (60 s) or
+a `Display` argument. None waits for the tap. After that the banner stays hidden until it stops
+holding or until its text (or `key=`) changes. When several alerts hold, the first one added
+wins.
 
 An alert can belong to one tab instead. Write it inside the tab's block with `tab=True`:
 
@@ -80,7 +80,7 @@ ui.issue("ci", failing_builds, when=lambda: not ci.stale())
 
 with ui.tab("home", home=True):
     ui.clock()
-    ui.issues()  # "none" with a green dot, or the count in red; a tap lists them
+    ui.issues()  # "none" with a green dot, or the count in red. A tap lists them
 ```
 
 A function that raises becomes an issue itself ("could not check: ...").

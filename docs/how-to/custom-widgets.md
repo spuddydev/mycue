@@ -35,7 +35,7 @@ with ui.tab("custom"):
 ```
 
 Defining `tap` makes the card tappable. On a tab with any tappable card, only those cards
-react to taps; a tap in a gap goes to the nearest card. If whether your card opens something
+react to taps. A tap in a gap goes to the nearest card. If whether your card opens something
 depends on state, override the `tappable` property too. The tab draws the theme's tap mark
 in the card's top-right corner, so leave `r.tap_room()` pixels clear there.
 
@@ -52,7 +52,7 @@ card's edges. Useful helpers in `mycue.render`:
 | `pill(d, x, y, text, tone)` | a small tag |
 | `font(size, mono=False, style=...)`, `value_font(size)` | the theme's fonts |
 | `fit(d, text, size, width)`, `clip(...)` | shrink, then ellipsise, text to a width |
-| `ink(tone)`, `mix(a, b, t)` | a tone's colour; blend two colours |
+| `ink(tone)`, `mix(a, b, t)` | a tone's colour, and a blend of two colours |
 
 `draw` runs about once a second, and every frame (about 20 a second) while something moves.
 Keep it quick: read data from a source rather than fetching here.

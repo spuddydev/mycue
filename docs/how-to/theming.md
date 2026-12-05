@@ -54,7 +54,7 @@ faces suit the strip: numbers stay large in narrow cards.
 
 ```python
 mc.Theme(
-    value_size=24,  # biggest a value may be; it shrinks to fit
+    value_size=24,  # biggest a value may be, shrinking to fit
     title_size=18,
     margin=2,
     gap=6,

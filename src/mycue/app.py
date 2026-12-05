@@ -6,11 +6,13 @@ import logging
 import time
 from collections.abc import Callable
 from datetime import datetime
+from typing import Any
 
 from PIL import Image, ImageDraw
 
 from mycue import render as r
 from mycue.device import Gesture
+from mycue.faults import faults
 from mycue.theme import DEFAULT, TRANSITIONS, Theme  # noqa: F401 - TRANSITIONS re-exported
 
 log = logging.getLogger(__name__)
@@ -36,11 +38,11 @@ class Page:
         """Called when this page opens as a pop-up."""
 
     def tap(self, x: int, now: float = 0.0) -> Page | object | None:
-        """Handle a tap; return a page to open on top, CLOSE to close this pop-up, or None."""
+        """Handle a tap. Return a page to open on top, CLOSE to close this pop-up, or None."""
         return None
 
     def swipe(self, kind: str, now: float = 0.0) -> bool:
-        """Handle a swipe inside the page; True when it was used (no page change)."""
+        """Handle a swipe inside the page. True when it was used (no page change)."""
         return False
 
     def expired(self, now: float) -> bool:
@@ -52,7 +54,7 @@ class Banner:
     """A full-screen alert that takes over until tapped away, keyed by what it is about.
 
     confirm: hide on a second tap, the first showing "tap again" (Theme.alert_confirm when
-    None). dismiss: a function; while it returns true the banner is hidden as if tapped.
+    None). dismiss: a function. While it returns true the banner is hidden as if tapped.
     switch: for a tab's alert, jump to that tab when it starts holding (Theme.alert_switch
     when None)."""
 
@@ -169,6 +171,51 @@ def _true(fn: Callable[[], bool]) -> bool:
         return False
 
 
+def _name(page: Page) -> str:
+    return f"{type(page).__name__} {getattr(page, 'name', '')!r}"
+
+
+def _guard(page: Page, what: str, fn: Callable[[], Any]) -> Any:
+    """fn(), or None when it raises: a page's tap, swipe or opening never takes the app down."""
+    try:
+        return fn()
+    except Exception as e:  # noqa: BLE001
+        faults.fail((id(page), what), f"{_name(page)} {what}", e)
+        return None
+
+
+def _shown(page: Page) -> bool:
+    """page.visible(), or True when it raises, so its error shows."""
+    try:
+        return page.visible()
+    except Exception as e:  # noqa: BLE001
+        faults.fail((id(page), "visible"), f"{_name(page)} visible", e)
+        return True
+
+
+def _expired(page: Page, now: float) -> bool:
+    """page.expired(now). A popup whose check raises closes."""
+    try:
+        return page.expired(now)
+    except Exception as e:  # noqa: BLE001
+        faults.fail((id(page), "expired"), f"{_name(page)} expired", e)
+        return True
+
+
+def _draw_page(page: Page, img: Image.Image, d: ImageDraw.ImageDraw, now: float) -> None:
+    """page.draw, or when it raises, its name and an error card over what it drew."""
+    key = (id(page), "draw")
+    try:
+        page.draw(img, d, now)
+        faults.ok(key, f"{_name(page)} draw")
+    except Exception as e:  # noqa: BLE001 - a broken page shows as one and the others still work
+        text = faults.fail(key, f"{_name(page)} draw", e)
+        t = r.theme()
+        d.rectangle([0, 0, r.WIDTH, r.HEIGHT], fill=t.bg)
+        r.title(d, getattr(page, "name", "page"), "error", tone=t.error_tone)
+        r.error_card(d, r.content_left(), r.content_right(), text)
+
+
 class ClockPage(Page):
     name = "clock"
 
@@ -190,20 +237,20 @@ class App:
         theme: Theme | None = None,
         banner_timeout: float | None | object = DEFAULT,
     ) -> None:
-        """Tabs are added with add_tab and alerts with add_alert; the swipe order is the tabs
+        """Tabs are added with add_tab and alerts with add_alert. The swipe order is the tabs
         whose visible() is true, asked again before each frame and gesture. pages may instead
         be a fixed list or a function returning one.
 
         theme is what everything draws in (the default Theme() when None). banner_timeout is
-        how long a banner shows before hiding as if tapped; None keeps it up until tapped; left
-        out, the theme's alert_timeout.
+        how long a banner shows before hiding as if tapped. None keeps it up until tapped, and
+        left out it is the theme's alert_timeout.
         """
         self.theme = theme or Theme()
         self._banner_timeout = banner_timeout
         self.tabs: list[Page] = []
         self.alerts: list[Callable[[], Banner | None]] = [banner] if banner else []
         if pages is None:
-            self._source = lambda: [t for t in self.tabs if t.visible()]
+            self._source = lambda: [t for t in self.tabs if _shown(t)]
         else:
             self._source = pages if callable(pages) else (lambda: pages)
         self.pages: list[Page] = list(self._source())
@@ -247,7 +294,7 @@ class App:
 
     @property
     def banner_timeout(self) -> float | None:
-        """Seconds a banner shows before hiding as if tapped; None waits for the tap. The
+        """Seconds a banner shows before hiding as if tapped. None waits for the tap. The
         theme's alert_timeout unless App was given one."""
         if self._banner_timeout is DEFAULT:
             return self.theme.alert_timeout
@@ -358,18 +405,19 @@ class App:
             if not (tab_banner and g.kind in ("swipe_left", "swipe_right")):
                 return
         now = self._clock()
+        page = self.current
         if g.kind == "tap":
-            opened = self.current.tap(g.x, now)
+            opened = _guard(page, "tap", lambda: page.tap(g.x, now))
             if opened is CLOSE:
                 if self.stack:
                     self.stack.pop()
             elif isinstance(opened, Page) and not self.stack:  # no popups in popups
-                opened.opened(now)
-                self.stack.append(opened)
+                if _guard(opened, "open", lambda: opened.opened(now) or True):
+                    self.stack.append(opened)
             return
         if g.kind not in ("swipe_left", "swipe_right"):
             return
-        if not tab_banner and self.current.swipe(g.kind, now):
+        if not tab_banner and _guard(page, "swipe", lambda: page.swipe(g.kind, now)):
             return
         if self.stack:
             self.stack.pop()
@@ -400,7 +448,7 @@ class App:
         if b is not None and not (i == self.index and self._alerts.first() is not None):
             b.draw(img, d, now)  # a tab's alert slides with its tab
         else:
-            self.pages[i].draw(img, d, now)
+            _draw_page(self.pages[i], img, d, now)
         r.dots(d, len(self.pages), i, marks=self._marks)
         return img
 
@@ -426,7 +474,7 @@ class App:
         now = self._clock()
         if drag is not None:
             self._touched = now
-        while self.stack and self.stack[-1].expired(now):
+        while self.stack and _expired(self.stack[-1], now):
             # a popup closing by itself always fades, so the change is never abrupt
             self.stack.pop()
             self.fade()
@@ -471,7 +519,7 @@ class App:
         if banner is not None:
             banner.draw(img, d, now)
         else:
-            self.current.draw(img, d, now)
+            _draw_page(self.current, img, d, now)
             if not self.stack:
                 r.dots(d, len(self.pages), self.index, marks=self._marks)
         return img

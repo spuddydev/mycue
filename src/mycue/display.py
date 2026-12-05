@@ -34,6 +34,7 @@ from typing import Any
 
 from PIL import Image
 
+from mycue import poll
 from mycue import render as r
 from mycue.app import App, Banner, Page
 from mycue.canvas import Canvas, Sketch
@@ -77,7 +78,7 @@ class Log(ScrollLog):
     """A scrolling log popup from a function returning rows.
 
     rows may return Row objects, (tag, text) pairs, (tag, text, tone) triples or plain
-    strings. empty, empty_tone, scroll_every and hold default to the theme's log_* fields;
+    strings. empty, empty_tone, scroll_every and hold default to the theme's log_* fields.
     popup takes the Popup's exits, idle, transition and confirm.
     """
 
@@ -166,7 +167,7 @@ class Display:
         calibration: Calibration | None = None,
     ) -> None:
         """theme: how everything looks. brightness: 0-100, set when run() opens the Nexus.
-        calibration: how touch x maps to the screen, from `mycue calibrate`; None for the
+        calibration: how touch x maps to the screen, from `mycue calibrate`. None for the
         default.
         home_after: seconds untouched before the home tab takes the screen back, for a tab made
         with home=True (None: never). banner_timeout: seconds an alert shows before hiding as
@@ -198,7 +199,7 @@ class Display:
         self, name: str, fetch: Callable[[], Any], every: float = 10.0, retry: float | None = None
     ) -> Poller:
         """A value fetched on its own thread every `every` seconds (and every `retry` while it
-        is failing), started by run(). Read it as .value; .stale() says it has gone quiet."""
+        is failing), started by run(). Read it as .value, and .stale() says it has gone quiet."""
         p = Poller(name, fetch, every, retry=retry)
         self.sources.append(p)
         return p
@@ -215,7 +216,7 @@ class Display:
 
             ui.stat("FREE", lambda: disk().free / 1e9, fmt="{:.0f}", unit=" GB")
 
-        retry: seconds between tries while it is failing. name: for logs; the function's name
+        retry: seconds between tries while it is failing. name: for logs, the function's name
         when None."""
 
         def wrap(fetch: Callable[[], Any]) -> Poller:
@@ -240,13 +241,13 @@ class Display:
         head: Callable[[float], Head] | None = None,
         theme: Theme | dict[str, Any] | None = None,
     ) -> Iterator[Tab]:
-        """A tab, swiped to in the order made; cards made inside the with block go in it.
+        """A tab, swiped to in the order made. Cards made inside the with block go in it.
 
         sub: the header's second line, text or a function. source: cards in this tab grey out
         when it goes stale, and the header says "stale". home: this is the tab the screen
         returns to (after home_after seconds, the Display's when None). tone: the header's
-        colour, a tone name or a function. visible: a function; while false the tab is out of
-        the swipe order. message: a function; when it returns text (or (text, tone)) that
+        colour, a tone name or a function. visible: a function. While false the tab is out of
+        the swipe order. message: a function. When it returns text (or (text, tone)) that
         replaces the cards. head: a function of now returning (name, sub, tone), replacing
         name, sub and tone. theme: a Theme, or a dict of Theme fields this tab changes, such
         as bg, panel, card_opacity, margin and gap. A tab opens nothing itself: give it a card
@@ -354,29 +355,39 @@ class Display:
     ) -> StatWidget:
         """A card with a label and a value.
 
-        value: the value or a function returning it; None shows "--". fmt: a format string
-        ("{:.0%}", "{:,.2f}") or a function. unit: put after the value, drawn smaller.
-        meter: True for a bar of the value between lo and hi, or a function returning a
-        fraction. tone: "good", "warn" or "bad" for a status dot ("dim" greys the value), or a
-        function returning one; with warn and/or bad given instead, the dot follows the value
-        (thresholds may run downward, bad below warn, for things like free space). source:
-        greys the card when stale (defaults to the tab's). size: a share of the row (float) or
-        a width in pixels (int). visible: a function; the card hides while false. tap: a page,
-        popup or function returning one, opened by a tap on the card. tap_when: a function; the
-        card is tappable, and shows its mark, only while it is true. clocked: the value, tone
-        and meter functions take the frame's time, now (seconds since the epoch), so the card
-        can count down between polls. radius: this card's corners (Theme.radius when None).
+        value is the value or a function returning it. None shows "--". A function that
+        raises shows an error card, or "--" while a source it reads has no result yet.
+
+        fmt is a format string ("{:.0%}", "{:,.2f}") or a function. unit goes after the value
+        in smaller type. meter=True draws a bar of the value between lo and hi. A function
+        for meter returns the fraction itself.
+
+        tone is "good", "warn" or "bad" for a status dot ("dim" greys the value), or a function
+        returning one. Give warn and bad instead and the dot follows the value. They may run
+        downward (bad below warn) for things like free space.
+
+        source greys the card when stale and defaults to the tab's. size is a share of the row
+        (float) or a width in pixels (int). visible is a function and the card hides while it
+        is false. tap is a page or popup (or a function returning one) opened by a tap.
+        tap_when is a function and the card is tappable only while it is true. With clocked
+        the value, tone and meter functions take the frame's time (seconds since the epoch)
+        so the card can count down between polls. radius sets this card's corners.
         """
         src = source if source is not None else self._tab_source
 
         def read(*now: float) -> r.Tile:
-            try:
-                v = _call(value, *now)
-                m = meter(*now) if callable(meter) else meter
-                return stat_tile(label, v, fmt, unit, m, lo, hi, _call(tone, *now), warn, bad)
-            except Exception as e:  # noqa: BLE001 - a bad card never takes the display down
-                log.debug("stat %s failed: %s", label, e)
-                return r.Tile(label, "--")
+            with poll.tracking() as used:
+                try:
+                    v = _call(value, *now)
+                    m = meter(*now) if callable(meter) else meter
+                    t = _call(tone, *now)
+                    return stat_tile(label, v, fmt, unit, m, lo, hi, t, warn, bad)
+                except Exception:
+                    # before a source's first result its data is missing, not broken
+                    waiting = {src} if src is not None else set()
+                    if any(p.at is None for p in used | waiting):
+                        return r.Tile(label, "--")
+                    raise  # the tab shows this card as an error
 
         return self._add(
             StatWidget(
@@ -427,7 +438,7 @@ class Display:
         visible: Callable[[], bool] | None = None,
         radius: int | None = None,
     ) -> PictureWidget:
-        """A picture on a card: a path, bytes, a Pillow image or a Picture; GIFs animate.
+        """A picture on a card: a path, bytes, a Pillow image or a Picture. GIFs animate.
         card=False fills the box with no card. fit and smooth: the Theme's when None."""
         pic = source if isinstance(source, Drawable) else Picture(source)
         return self._add(
@@ -447,8 +458,8 @@ class Display:
         radius: int | None = None,
     ) -> PictureWidget:
         """A card you paint: paint(canvas, now) draws on a clear Canvas the card's size (see
-        mycue.canvas). scale paints at 1/scale the size, scaled up crisply; every redraws it
-        that often, for animation. card=False paints to the box's edges."""
+        mycue.canvas). scale paints at 1/scale the size, scaled up crisply. every redraws it
+        that often for animation. card=False paints to the box's edges."""
         sketch = Sketch(paint, scale=scale, every=every)
         return self._add(PictureWidget(sketch, size=size, card=card, visible=visible), radius)
 
@@ -464,15 +475,15 @@ class Display:
         radius: int | None = None,
     ) -> ButtonWidget:
         """A card that runs action() when tapped, on its own thread. confirm: the first tap
-        arms it ("tap again") and a second within Theme.confirm_for runs it; False runs on one
-        tap; None takes Theme.button_confirm. text: what the card says while idle
+        arms it ("tap again") and a second within Theme.confirm_for runs it. False runs on one
+        tap, and None takes Theme.button_confirm. text: what the card says while idle
         (Theme.button_text when None). It then says running, then done or failed (a raise,
         logged). Run a command with subprocess.run inside action."""
         w = ButtonWidget(label, action, confirm=confirm, text=text, visible=visible, size=size)
         return self._add(w, radius)
 
     def issues(self, *, size: float | int = 1.0, radius: int | None = None) -> Widget:
-        """The count of issues (see issue()); a tap opens the list."""
+        """The count of issues (see issue()). A tap opens the list."""
         w = issues_widget(self.issue_list)
         w.size = size
         return self._add(w, radius)
@@ -484,7 +495,7 @@ class Display:
     # -- popups, alerts and issues ---------------------------------------------------------
 
     def log(self, name: str, rows: Callable[[], list], **kwargs: Any) -> Callable[[], Log]:
-        """A tap target opening a scrolling log; see Log for rows and options.
+        """A tap target opening a scrolling log. See Log for rows and options.
 
         ui.stat("ERRORS", lambda: len(errs()), tap=ui.log("errors", errs))
         """
@@ -507,9 +518,9 @@ class Display:
         tab: inside a `with ui.tab(...)` block, the alert is that tab's alone: its banner shows
         only while the tab is on screen, the tab's page dot takes its colour meanwhile, and
         switch (Theme.alert_switch when None) jumps to the tab when it starts holding.
-        key: what makes it the same alert; a new key shows again after one was tapped away.
+        key: what makes it the same alert. A new key shows again after one was tapped away.
         confirm: hide on a second tap, the first saying "tap again" (Theme.alert_confirm when
-        None). dismiss: a function; while true the banner is hidden as if tapped."""
+        None). dismiss: a function. While it is true the banner is hidden as if tapped."""
 
         def banner() -> Banner | None:
             try:
@@ -540,7 +551,7 @@ class Display:
         self, tag: str, find: Callable[[], list[str]], when: Callable[[], bool] | None = None
     ) -> None:
         """Things that need a look, counted by issues() and listed when it is tapped. find
-        returns short texts; when, if given, must be true for them to count."""
+        returns short texts. If when is given, it must be true for them to count."""
 
         def safe() -> list[str]:
             try:

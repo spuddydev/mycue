@@ -1,8 +1,8 @@
 """The Nexus HID protocol.
 
-Ported from NexusTool by willneedit, https://github.com/willneedit/NexusTool (MIT,
-Copyright (c) 2025 willneedit; see licenses/NexusTool-MIT.txt and NOTICE.md), file
-NexusTool/Nexus.cs at commit 8f8c18e.
+Ported from NexusTool by willneedit, https://github.com/willneedit/NexusTool, file
+NexusTool/Nexus.cs at commit 8f8c18e. It is MIT licensed, Copyright (c) 2025 willneedit: see
+licenses/NexusTool-MIT.txt and NOTICE.md.
 
 The pure parts (frame packets, touch reports, gestures) are split out from the
 device class so they can be tested without hardware.
@@ -105,7 +105,7 @@ class Calibration:
         var = sum((s - ms) ** 2 for s, _ in pts)
         scale = sum((s - ms) * (rx - mr) for s, rx in pts) / var
         if scale <= 0:
-            raise ValueError("taps do not increase left to right; try again")
+            raise ValueError("taps do not increase left to right, try again")
         return cls(round(scale, 4), round(mr - scale * ms, 2))
 
     def rms(self, pairs: Iterable[tuple[float, float]]) -> float:

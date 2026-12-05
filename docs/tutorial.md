@@ -34,7 +34,7 @@ Show the test pattern, then try touch:
 
 ```sh
 uv run mycue test           # four colour bars along the top
-uv run mycue touch 10       # tap and swipe for 10 seconds; each gesture prints
+uv run mycue touch 10       # tap and swipe for 10 seconds and each gesture prints
 ```
 
 ## 3. A tab with a clock

@@ -15,7 +15,7 @@ def read_stats() -> dict:
     load1, _, _ = os.getloadavg()
     disk = shutil.disk_usage("/")
     boot = subprocess.run(["sysctl", "-n", "kern.boottime"], capture_output=True, text=True)
-    # "{ sec = 1764000000, usec = 0 } ..." on macOS; empty elsewhere
+    # "{ sec = 1764000000, usec = 0 } ..." on macOS, empty elsewhere
     sec = boot.stdout.split("sec = ")[1].split(",")[0] if "sec = " in boot.stdout else None
     return {
         "load": load1 / (os.cpu_count() or 1),

@@ -1,5 +1,5 @@
 """Generated art: a starfield page, a pixel-art card and a wave card, each a function that
-paints a canvas. Nothing here is data; it is just drawing.
+paints a canvas. Nothing here is data. It is just drawing.
 
 uv run python examples/art.py
 """
@@ -23,7 +23,7 @@ STARS = [(_rng.random(), _rng.random(), 1 + i % 3) for i in range(60)]
 
 
 def starfield(c: mc.Canvas, now: float) -> None:
-    """Stars drift left at three speeds; nearer ones are brighter."""
+    """Stars drift left at three speeds, and nearer ones are brighter."""
     c.clear("#03030a")
     for x, y, depth in STARS:
         sx = (x * c.width - now * depth * 4) % c.width

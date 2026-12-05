@@ -1,6 +1,6 @@
 """Issues: anything that needs a look, from any source, in one place.
 
-A source registers a function returning short texts; the home tab counts them and its tap
+A source registers a function returning short texts. The home tab counts them and its tap
 opens the issues log, every row tagged with its source.
 
     issues = Issues()
@@ -24,7 +24,7 @@ class Issues:
     def add(
         self, tag: str, find: Callable[[], list[str]], when: Callable[[], bool] | None = None
     ) -> Issues:
-        """find returns this source's issues; when, if given, must be true for them to count.
+        """find returns this source's issues. If when is given, it must be true for them to count.
         Texts starting with the tag have it taken off, since the row shows it already."""
         self._sources.append((tag, find, when))
         return self
@@ -57,7 +57,7 @@ class IssuesLog(ScrollLog):
 
 
 def issues_widget(issues: Issues) -> StatWidget:
-    """The count, red with any, green with none; a tap opens the log while there are any."""
+    """The count: red with any and green with none. A tap opens the log while there are any."""
 
     def read() -> r.Tile:
         n = len(issues.rows())

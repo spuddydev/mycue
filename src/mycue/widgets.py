@@ -38,7 +38,7 @@ class Widget:
     """
 
     size: float | int = 1.0
-    radius: int | None = None  # this card's corners; Theme.radius when None
+    radius: int | None = None  # this card's corners, Theme.radius when None
 
     def visible(self) -> bool:
         return True
@@ -48,8 +48,8 @@ class Widget:
 
     @property
     def tappable(self) -> bool:
-        """True when tapping this card opens something. By default, whether a subclass
-        overrides tap(); override this when that depends on state."""
+        """True when tapping this card opens something. By default that is whether a subclass
+        overrides tap(). Override this when it depends on state."""
         return type(self).tap is not Widget.tap
 
     def tap(self, x: int, now: float = 0.0) -> Page | None:

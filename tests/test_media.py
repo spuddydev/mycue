@@ -66,7 +66,7 @@ def test_background_draws_behind_the_tab_and_asks_to_wake(tmp_path):
     app.add_tab(Tab("a", [MessageWidget(lambda: "hi")]))
     img = Image.frombytes("RGBA", (640, 48), app.frame())
     assert img.getpixel((0, 0))[:3] == (200, 0, 0)
-    assert app.wake_in == pytest.approx(1 / 15)  # the frame changes in 50 ms; capped at 15 fps
+    assert app.wake_in == pytest.approx(1 / 15)  # the frame changes in 50 ms, capped at 15 fps
 
 
 def test_still_background_and_no_background_do_not_wake():

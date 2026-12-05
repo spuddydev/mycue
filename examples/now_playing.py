@@ -1,5 +1,5 @@
 """Now playing: the track, and play/pause and next buttons. The player here is a stub that only
-keeps state; the comments say where a real one would go.
+keeps state. The comments say where a real one would go.
 
 uv run python examples/now_playing.py
 """

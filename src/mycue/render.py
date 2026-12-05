@@ -5,9 +5,9 @@ The default look, for a strip read at a glance from the keyboard:
 - A dark surface, each element on its own rounded card with a small gap between.
 - A header card per page: the page's name in the accent, a sub line, and page dots.
 - Tiles: a small uppercase label, the value in condensed semibold, units smaller.
-  Text stays in text inks; state shows as a coloured dot in the tile's corner, so colour is
+  Text stays in text inks. State shows as a coloured dot in the tile's corner, so colour is
   never the only signal and the numbers stay calm.
-- Meters: a thin rounded bar on a dark track of the same hue; the fill carries severity
+- Meters: a thin rounded bar on a dark track of the same hue. The fill carries severity
   (accent, then warning, then critical, at the theme's thresholds).
 - Unknown or stale values drop to the secondary ink.
 
@@ -41,7 +41,7 @@ def theme() -> Theme:
 
 
 def use(t: Theme) -> Theme:
-    """Draw in t from now on; returns the theme it replaced."""
+    """Draw in t from now on. Returns the theme it replaced."""
     global _active
     old, _active = _active, t
     return old
@@ -58,7 +58,7 @@ def using(t: Theme) -> Iterator[Theme]:
 
 
 def ink(name: str) -> Colour:
-    """A tone's colour in the active theme; unknown names get the accent."""
+    """A tone's colour in the active theme. Unknown names get the accent."""
     t = _active
     return t.tones.get(name, t.accent)
 
@@ -105,8 +105,8 @@ _wake: float | None = None  # seconds until something drawn this frame changes
 
 def wake(after: float) -> None:
     """Ask for a redraw after this many seconds: for anything that moves by itself, such as
-    an animation. The run loop redraws at the earliest asked, and at least once a second;
-    asks sooner than the theme's frame_rate allows wait for it."""
+    an animation. The run loop redraws at the earliest asked and at least once a second.
+    Asks sooner than the theme's frame_rate allows wait for it."""
     global _wake
     after = max(after, 1 / _active.frame_rate)
     _wake = after if _wake is None else min(_wake, after)
@@ -236,7 +236,7 @@ def card(d: ImageDraw.ImageDraw, x0: int, x1: int, fill: Colour | None = None) -
 
 
 def meter(d: ImageDraw.ImageDraw, x0: int, x1: int, y: int, frac: float) -> None:
-    """A thin rounded bar; the track is a dark step of the fill's own hue."""
+    """A thin rounded bar. The track is a dark step of the fill's own hue."""
     t = _active
     frac = min(max(frac, 0.0), 1.0)
     c = meter_colour(level_tone(frac))
@@ -271,7 +271,7 @@ def _cover(
 ) -> None:
     """Fill polygon pts (relative to x, y) antialiased: each pixel of the size box takes the
     share of it the polygon covers. Pillow's own polygon fill rounds unevenly at a few
-    pixels, which leaves a small star lopsided; this is symmetric wherever pts are."""
+    pixels, which leaves a small star lopsided. This is symmetric wherever pts are."""
     half = size // 2
     mask = Image.new("L", (size, size))
     step = 1 / samples
@@ -345,7 +345,7 @@ def tap_mark(d: ImageDraw.ImageDraw, right: int) -> None:
 
 
 def split_unit(value: str) -> tuple[str, str]:
-    """'95%' -> ('95', '%'); units draw smaller and dimmer than their number. A unit splits
+    """'95%' -> ('95', '%'). Units draw smaller and dimmer than their number. A unit splits
     off only after a digit, optionally with a space between."""
     for unit in sorted(_active.units, key=len, reverse=True):
         head = value[: -len(unit)] if value.endswith(unit) else None
@@ -359,7 +359,7 @@ class Tile:
     label: str
     value: str
     frac: float | None = None  # draws a meter when set, 0..1
-    tone: str = "text"  # good/warn/bad draw a status dot; dim greys the value
+    tone: str = "text"  # good/warn/bad draw a status dot and dim greys the value
 
 
 def content_left() -> int:
@@ -409,6 +409,30 @@ def slots(x0: int, x1: int, sizes: list[float | int]) -> list[tuple[int, int]]:
             weight_so_far += z
         out.append((left, round(x0 + fixed_so_far + weight_so_far * share) - gap))
     return out
+
+
+def error_card(
+    d: ImageDraw.ImageDraw,
+    left: int,
+    right: int,
+    text: str,
+    tone: str | None = None,
+    detail: bool | None = None,
+) -> None:
+    """A card saying something broke, in place of the card that did. tone and detail fall
+    back to the theme's error_tone and error_detail."""
+    t = _active
+    colour = ink(tone or t.error_tone)
+    card(d, left, right, fill=mix(t.panel, colour, 0.18))
+    pad = 7
+    inner = right - left - 2 * pad
+    label, lsize = clip(d, "ERROR", t.label_size, inner, least=8, style=t.label_style)
+    d.text((left + pad, t.top + 4), label, font=label_font(lsize), fill=colour)
+    show = detail if detail is not None else t.error_detail
+    if show and text:
+        line, size = clip(d, text, t.row_size, inner, least=t.row_size, style=t.text_style)
+        d.text((left + pad, t.bottom - 8), line, font=font(size, style=t.text_style),
+               fill=t.text, anchor="ls")  # fmt: skip
 
 
 def tile(
@@ -489,7 +513,7 @@ def dots(
 
 
 def pill(d: ImageDraw.ImageDraw, x: int, y: int, text: str, tone: str, w: int = 0) -> int:
-    """A small rounded tag; returns its width."""
+    """A small rounded tag. Returns its width."""
     t = _active
     f = font(9, style=t.label_style)
     tw = d.textlength(text, font=f)

@@ -5,10 +5,10 @@
     Theme(accent="#ff8800", font="~/fonts/Inter.ttf", radius=10)
     Theme.dark().replace(good="#22c55e", gap=6)
 
-Colours take "#rrggbb", "#rgb" or an (r, g, b) tuple. Fonts are paths to TTF or OTF files;
-left as None, a system font is used (SF Pro on macOS, DejaVu on Linux, Segoe UI on
-Windows) and, failing that, Pillow's built-in font. The *_style fields name an instance of a
-variable font, e.g. "Condensed Semibold"; with a font that is not variable they do nothing.
+Colours take "#rrggbb", "#rgb" or an (r, g, b) tuple. Fonts are paths to TTF or OTF files.
+Left as None, a system font is used (SF Pro on macOS, DejaVu on Linux, Segoe UI on
+Windows), or failing that Pillow's built-in font. The *_style fields name an instance of a
+variable font, such as "Condensed Semibold". With a font that is not variable they do nothing.
 """
 
 from __future__ import annotations
@@ -89,10 +89,10 @@ class Theme:
     warn: Colour | str = (226, 152, 10)
     bad: Colour | str = (235, 98, 99)
 
-    # fonts: paths, or None for the system's; styles pick a variable font's instance
+    # fonts: paths, or None for the system's. Styles pick a variable font's instance
     font: str | None = None
     mono_font: str | None = None
-    value_font: str | None = None  # the big numbers; the font when None
+    value_font: str | None = None  # the big numbers, or the font when None
     value_style: str = "Condensed Semibold"
     label_style: str = "Semibold"
     title_style: str = "Semibold"
@@ -120,7 +120,7 @@ class Theme:
     image_fit: str = "cover"  # one of media.FITS
     image_smooth: bool = True  # False scales with nearest neighbour, for pixel art
     frame_rate: float = 15.0  # the most redraws a second an animation asks for
-    title_width: int = 66  # the header card, gap included; 0 for none
+    title_width: int = 66  # the header card with its gap, 0 for none
     meter_height: int = 3
 
     # the tap mark in a card's top-right corner, saying a tap opens something: one of
@@ -150,7 +150,7 @@ class Theme:
     popup_exits: tuple[str, ...] = ("double_tap", "idle")  # see POPUP_EXITS
     popup_idle: float = 30.0  # seconds untouched before the "idle" exit closes it
     popup_transition: str = "cut"  # or "fade": how it opens, closes and changes tab
-    popup_confirm: bool = True  # the "double_tap" exit takes two taps; False, one
+    popup_confirm: bool = True  # the "double_tap" exit takes two taps, or one when False
     double_tap_for: float = 0.6  # most seconds between a popup's two closing taps
     log_scroll_every: float = 2.5  # seconds between a log's auto-scroll steps
     log_hold: float = 15.0  # seconds auto-scroll waits after a swipe
@@ -165,6 +165,8 @@ class Theme:
     button_text: str = "run"  # what an idle button says
     clock_format: str = "%H:%M"  # a clock card's strftime format
     text_tone: str = "dim"  # a text card's tone
+    error_tone: str = "bad"  # a broken card's colour
+    error_detail: bool = True  # a broken card shows the exception, not just "error"
 
     def __post_init__(self) -> None:
         for name in COLOURS:

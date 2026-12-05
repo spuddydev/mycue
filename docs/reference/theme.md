@@ -18,7 +18,7 @@ tuples. Font paths expand `~`.
 | `bad` | `#eb6263` | status, meters from meter_bad, alerts |
 | `font` | `None` | labels, titles, text |
 | `mono_font` | `None` | log figures |
-| `value_font` | `None` | the big numbers; the font when None |
+| `value_font` | `None` | the big numbers, or the font when None |
 | `value_style` | `'Condensed Semibold'` | variable-font style for values |
 | `label_style` | `'Semibold'` | labels, units, page hints |
 | `title_style` | `'Semibold'` | header titles, banner text |
@@ -33,16 +33,16 @@ tuples. Font paths expand `~`.
 | `clock_size` | `32` | the clock |
 | `margin` | `3` | around the edge of the screen |
 | `gap` | `4` | between cards |
-| `radius` | `6` | card corners; a card's own `radius=` overrides it |
-| `card_opacity` | `1.0` | 0 to 1; below 1 the surface (or a background) shows through the cards |
-| `background` | `None` | a picture over `bg` behind everything: a path, bytes, a Pillow image or a `Picture`; GIFs animate |
+| `radius` | `6` | card corners, overridden by a card's own `radius=` |
+| `card_opacity` | `1.0` | 0 to 1. Below 1 the surface (or a background) shows through the cards |
+| `background` | `None` | a picture over `bg` behind everything: a path, bytes, a Pillow image or a `Picture`. GIFs animate |
 | `image_fit` | `'cover'` | how pictures fit their box unless they say: `cover`, `contain`, `stretch`, `tile`, `none` |
 | `image_smooth` | `True` | False scales pictures with nearest neighbour, for pixel art |
 | `frame_rate` | `15.0` | the most redraws a second an animation asks for |
-| `title_width` | `66` | the header card, gap included; 0 for none |
+| `title_width` | `66` | the header card with its gap, 0 for none |
 | `meter_height` | `3` | bar thickness |
 | `tap_mark` | `'dot'` | what marks a card a tap opens: `dot`, `ring`, `square`, `diamond`, `star`, `finger`, `none`, or a function |
-| `tap_colour` | `None` | the tap mark's colour; the accent when None |
+| `tap_colour` | `None` | the tap mark's colour, or the accent when None |
 | `tap_size` | `7` | the tap mark's size in pixels, at least 3 |
 | `meter_warn` | `0.75` | meter turns warn at this fraction |
 | `meter_bad` | `0.9` | meter turns bad at this fraction |
@@ -50,25 +50,27 @@ tuples. Font paths expand `~`.
 | `slide_frames` | `5` | frames a swipe's slide takes |
 | `fade_frames` | `4` | frames each half of a fade takes |
 | `confirm_for` | `3.0` | seconds a first tap stays armed, waiting for the second |
-| `alert_confirm` | `True` | an alert's banner hides on a second tap; per alert, `confirm=` |
-| `button_confirm` | `True` | a button runs on a second tap; per button, `confirm=` |
-| `button_show_for` | `5.0` | seconds a button shows done or failed; per button, `show_for=` |
-| `popup_exits` | `('double_tap', 'idle')` | how a popup closes: any of `double_tap`, `idle`, `swipe_back`; per popup, `exits=` |
-| `popup_idle` | `30.0` | seconds untouched before the `idle` exit closes a popup; per popup, `idle=` |
-| `popup_transition` | `'cut'` | `cut` or `fade`, for opening, closing and changing tab; per popup, `transition=` |
-| `popup_confirm` | `True` | the `double_tap` exit takes two taps; False, one; per popup, `confirm=` |
+| `alert_confirm` | `True` | an alert's banner hides on a second tap (per alert: `confirm=`) |
+| `button_confirm` | `True` | a button runs on a second tap (per button: `confirm=`) |
+| `button_show_for` | `5.0` | seconds a button shows done or failed (per button: `show_for=`) |
+| `popup_exits` | `('double_tap', 'idle')` | how a popup closes: any of `double_tap`, `idle`, `swipe_back` (per popup: `exits=`) |
+| `popup_idle` | `30.0` | seconds untouched before the `idle` exit closes a popup (per popup: `idle=`) |
+| `popup_transition` | `'cut'` | `cut` or `fade`, for opening, closing and changing tab (per popup: `transition=`) |
+| `popup_confirm` | `True` | the `double_tap` exit takes two taps, or one when False (per popup: `confirm=`) |
 | `double_tap_for` | `0.6` | most seconds between a popup's two closing taps |
-| `log_scroll_every` | `2.5` | seconds between a log's auto-scroll steps; per log, `scroll_every=` |
-| `log_hold` | `15.0` | seconds a log's auto-scroll waits after a swipe; per log, `hold=` |
-| `log_empty` | `'nothing to show'` | what an empty log says; per log, `empty=` |
-| `log_empty_tone` | `'dim'` | its tone; per log, `empty_tone=` |
-| `alert_timeout` | `60.0` | seconds a banner shows before hiding as if tapped; None waits for the tap; per app, `banner_timeout=` |
-| `alert_tone` | `'bad'` | a banner's colour; per alert, `tone=` |
-| `alert_switch` | `False` | a tab's alert jumps to its tab when it starts holding; per alert, `switch=` |
-| `home_after` | `30.0` | seconds untouched before a home tab takes the screen back; per Display or tab, `home_after=` |
-| `button_text` | `'run'` | what an idle button says; per button, `text=` |
-| `clock_format` | `'%H:%M'` | a clock card's strftime format; per clock, `fmt=` |
-| `text_tone` | `'dim'` | a text card's tone; per card, `tone=` |
+| `log_scroll_every` | `2.5` | seconds between a log's auto-scroll steps (per log: `scroll_every=`) |
+| `log_hold` | `15.0` | seconds a log's auto-scroll waits after a swipe (per log: `hold=`) |
+| `log_empty` | `'nothing to show'` | what an empty log says (per log: `empty=`) |
+| `log_empty_tone` | `'dim'` | its tone (per log: `empty_tone=`) |
+| `alert_timeout` | `60.0` | seconds a banner shows before hiding as if tapped. None waits for the tap (per app: `banner_timeout=`) |
+| `alert_tone` | `'bad'` | a banner's colour (per alert: `tone=`) |
+| `alert_switch` | `False` | a tab's alert jumps to its tab when it starts holding (per alert: `switch=`) |
+| `home_after` | `30.0` | seconds untouched before a home tab takes the screen back (per Display or tab: `home_after=`) |
+| `button_text` | `'run'` | what an idle button says (per button: `text=`) |
+| `clock_format` | `'%H:%M'` | a clock card's strftime format (per clock: `fmt=`) |
+| `text_tone` | `'dim'` | a text card's tone (per card: `tone=`) |
+| `error_tone` | `'bad'` | an error card's colour (per widget: `error_tone`) |
+| `error_detail` | `True` | an error card shows the exception, not just ERROR (per widget: `error_detail`) |
 
 Every default an item has lives here, and the item's own argument overrides it. Where None
 already means something (a `banner_timeout` or `home_after` of None means never), leaving

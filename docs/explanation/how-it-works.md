@@ -38,10 +38,20 @@ waits 1 ms for each next report instead.
 ## Staleness instead of crashes
 
 Sources poll on their own threads. A source that raises keeps its last value, records the
-error and logs it. Cards reading it grey out once it is stale. A card's own read that raises
-draws `--`. Nothing a data source does can stop the display. On a strip read at a glance,
-showing old data as if it were current would be worse than showing nothing, which is why stale
-data is greyed.
+error and logs it. Cards reading it grey out once it is stale. Nothing a data source does
+can stop the display. On a strip read at a glance, showing old data as if it were current would
+be worse than showing nothing. That is why stale data is greyed.
+
+The same goes for your own code. A card, tab or page that raises while it draws is replaced by
+an error card naming the exception, and everything else keeps working. A broken card shows no
+tap mark and ignores taps, so nothing it would open can open. A tap, swipe or visibility check
+that raises does nothing. A popup whose expiry check raises closes. Each failure is logged once
+with its traceback (logger `mycue.faults`) and again only if it changes or after it recovers.
+
+A stat whose value function raises shows an error card too. The exception is a source with no
+result yet. Its cards show `--` while they wait, so the screen does not start out red.
+`Theme.error_tone` and `Theme.error_detail` set how error cards look. A widget can override
+both with its own `error_tone` and `error_detail`.
 
 ## launchd
 

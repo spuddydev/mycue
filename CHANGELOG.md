@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- One broken part no longer takes the screen down. A card, tab or page that raises while
+  drawing shows an error card in its place and logs once. A broken card ignores taps. Taps,
+  swipes and visibility checks that raise do nothing. `Theme.error_tone` and
+  `Theme.error_detail` set the look.
+
+### Changed
+
+- A `ui.stat` value function that raises shows an error card instead of `--`. It still shows
+  `--` while a source it reads has no result yet.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
@@ -41,14 +53,14 @@ All notable changes to this project are documented here. The format follows
   `ui.log` take `scroll_every`, `hold` and the Popup's arguments.
 - App and card defaults on the Theme: `alert_timeout`, `alert_tone`, `home_after`,
   `button_text`, `clock_format`, `text_tone`. `Display` and `App` take their timeouts from it
-  when the argument is left out; None still means never.
+  when the argument is left out. None still means never.
 - `ui.alert(..., confirm=, dismiss=)` and the same on `Banner`: confirm off hides on one
-  tap; `dismiss` is a function that hides the banner as if tapped.
+  tap, and `dismiss` is a function that hides the banner as if tapped.
 - `tap_when=` on `StatWidget` and `ui.stat`: a tap target that is live, and
   marked, only while a function is true, so a card whose log would be empty is not tappable.
   The issues count uses it: no mark and no tap while there are no issues.
 - `Calibration` corrects the touch panel's x to screen x, defaulting to the fit measured on a
-  Nexus. `mycue calibrate` measures your own; pass it to `Display`, `Nexus.open` or `serve`.
+  Nexus. `mycue calibrate` measures your own. Pass it to `Display`, `Nexus.open` or `serve`.
 - A tap mark in the top-right corner of every card a tap opens, or in the header when the
   whole tab is tappable. The theme sets its shape (`tap_mark`: dot, ring, square, diamond,
   star, finger, none, or a function), `tap_colour` and `tap_size`. It defaults to an accent
@@ -69,7 +81,7 @@ All notable changes to this project are documented here. The format follows
   stray touch can't clear an alert. `Theme(alert_confirm=False)` or `confirm=False` restores
   one tap.
 - A stat card greys out while any source it reads is stale, found by noting which sources'
-  `.value` it touches as it draws; `source=` is no longer needed for that.
+  `.value` it touches as it draws, so `source=` is no longer needed for that.
 
 - New data shows at once: a source finishing a poll wakes the run loop, instead of the
   screen waiting up to a second for its next idle redraw.
@@ -81,7 +93,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- The issues count no longer greys out when a source its checks read goes stale; it reports
+- The issues count no longer greys out when a source its checks read goes stale. It reports
   staleness itself. `StatWidget(track=False)` does the same for other summary cards.
 - The star tap mark is a pixel wider than `tap_size`, since a star covers less of its box
   than a dot and read smaller.
@@ -89,7 +101,7 @@ All notable changes to this project are documented here. The format follows
   lopsided at a few pixels, missing an arm at the default size.
 - Every stock tap mark fills the same `tap_size` box as the dot. The star, diamond and
   finger were drawn larger, the finger nearly twice as tall.
-- The tap mark's dot and ring are `tap_size` pixels across; the default dot was a pixel
+- The tap mark's dot and ring are `tap_size` pixels across. The default dot was a pixel
   wider than a status dot.
 - A tap in the gap between cards, or past the last one, goes to the nearest card instead of
   missing.

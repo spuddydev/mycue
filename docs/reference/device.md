@@ -16,11 +16,11 @@
 | Member | Does |
 | --- | --- |
 | `Nexus.connected() -> bool` | whether one is plugged in (static) |
-| `Nexus.open(calibration=None) -> Nexus` | opens the first one found; raises `NexusNotFound` |
+| `Nexus.open(calibration=None) -> Nexus` | opens the first one found, or raises `NexusNotFound` |
 | `calibration` | the [Calibration](#calibration) correcting touch x (settable) |
 | `close()`, or `with Nexus.open() as n:` | release it |
 | `info() -> dict` | manufacturer, product, serial and firmware |
-| `set_brightness(level)` | 0 to 100; 0 is off |
+| `set_brightness(level)` | 0 to 100, where 0 is off |
 | `blank()` | blank the screen |
 | `stop_animation()` | stop the firmware's built-in animation |
 | `show(rgba)` | show a 640x48 RGBA frame (122,880 bytes). Raises `OSError` if the write fails |
