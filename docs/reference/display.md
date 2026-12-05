@@ -55,6 +55,9 @@ Theme's. The rest work as for `tab`. See [pictures](../how-to/pictures.md).
 
 ## Cards
 
+A card that cannot be made (a missing picture, a bad argument) becomes an `ErrorWidget` in
+its place and the script carries on. A card made outside a tab raises `RuntimeError`.
+
 Every card below also takes `radius=`: its own corner rounding in pixels, instead of
 `Theme.radius` (0 for square corners).
 

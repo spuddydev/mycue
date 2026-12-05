@@ -25,6 +25,7 @@ display down.
 
 from __future__ import annotations
 
+import functools
 import logging
 import time
 from collections.abc import Callable, Iterator
@@ -36,9 +37,10 @@ from PIL import Image
 
 from mycue import poll
 from mycue import render as r
-from mycue.app import App, Banner, Page
+from mycue.app import App, Banner, ErrorPage, Page
 from mycue.canvas import Canvas, Sketch
 from mycue.device import HEIGHT, WIDTH, Calibration
+from mycue.faults import faults
 from mycue.issues import Issues, issues_widget
 from mycue.logpage import Row, ScrollLog
 from mycue.media import Drawable, Picture, Source
@@ -48,6 +50,7 @@ from mycue.theme import DEFAULT, Theme
 from mycue.widgets import (
     ButtonWidget,
     ClockWidget,
+    ErrorWidget,
     MessageWidget,
     PictureWidget,
     StatWidget,
@@ -59,6 +62,25 @@ log = logging.getLogger(__name__)
 Value = Any  # a number, a string, or None for unknown
 Live = Callable[[], Any]  # anything read each frame
 Tap = Callable[[], Page | None] | Page | None
+
+
+def _card(make: Callable[..., Any]) -> Callable[..., Any]:
+    """A card helper that puts an error card in the card's place when making it fails, so one
+    bad card (a missing picture, a bad argument) does not stop the rest of the script."""
+
+    @functools.wraps(make)
+    def wrapper(self: Display, *args: Any, **kwargs: Any) -> Any:
+        if self._tab is None:  # there is no place for an error card either
+            raise RuntimeError("cards go inside a tab: with ui.tab('name'): ...")
+        try:
+            return make(self, *args, **kwargs)
+        except Exception as e:  # noqa: BLE001
+            key = (id(self._tab), len(self._tab.widgets), make.__name__)
+            text = faults.fail(key, f"ui.{make.__name__}", e)
+            size = kwargs.get("size", 1.0)
+            return self._add(ErrorWidget(text, size if isinstance(size, int | float) else 1.0))
+
+    return wrapper
 
 
 def _call(f: Any, *args: Any) -> Any:
@@ -268,16 +290,20 @@ class Display:
                 m = message()
                 return (m, "dim") if isinstance(m, str) else m
 
-        t = Tab(
-            name,
-            head=head,
-            message=msg,
-            visible=visible,
-            home_after=(home_after if home_after is not None else self._home_after())
-            if home
-            else None,
-            theme=theme,
-        )
+        try:
+            t = Tab(
+                name,
+                head=head,
+                message=msg,
+                visible=visible,
+                home_after=(home_after if home_after is not None else self._home_after())
+                if home
+                else None,
+                theme=theme,
+            )
+        except Exception as e:  # noqa: BLE001 - a bad tab argument shows as an error card
+            text = faults.fail((id(self), name, "tab"), f"ui.tab {name!r}", e)
+            t = Tab(name, [ErrorWidget(text)], head=head, message=msg, visible=visible)
         self.app.add_tab(t)
         outer = self._tab, self._tab_source
         self._tab, self._tab_source = t, source
@@ -297,23 +323,26 @@ class Display:
         home_after: float | None = None,
         visible: Callable[[], bool] | None = None,
         theme: Theme | dict[str, Any] | None = None,
-    ) -> Slide:
+    ) -> Slide | ErrorPage:
         """A page that is one picture over the whole screen, swiped to in the order made like
         a tab. home, home_after, visible and theme work as for a tab."""
-        pic = source if isinstance(source, Drawable) else Picture(source)
-        s = Slide(
-            pic,
-            name,
-            fit=fit,
-            smooth=smooth,
-            visible=visible,
-            home_after=(home_after if home_after is not None else self._home_after())
-            if home
-            else None,
-            theme=theme,
-        )
-        self.app.add_tab(s)
-        return s
+        try:
+            pic = source if isinstance(source, Drawable) else Picture(source)
+            page: Page = Slide(
+                pic,
+                name,
+                fit=fit,
+                smooth=smooth,
+                visible=visible,
+                home_after=(home_after if home_after is not None else self._home_after())
+                if home
+                else None,
+                theme=theme,
+            )
+        except Exception as e:  # noqa: BLE001 - a missing picture shows as an error page
+            page = ErrorPage(name, faults.fail((id(self), name, "slide"), f"ui.slide {name!r}", e))
+        self.app.add_tab(page)
+        return page
 
     def _home_after(self) -> float | None:
         """The Display's home_after, or the theme's when it was left out."""
@@ -332,6 +361,7 @@ class Display:
     # -- cards -----------------------------------------------------------------------------
     # Every card takes radius=, its own corner rounding (Theme.radius when None).
 
+    @_card
     def stat(
         self,
         label: str,
@@ -402,6 +432,7 @@ class Display:
             radius,
         )
 
+    @_card
     def clock(
         self,
         fmt: str | None = None,
@@ -414,6 +445,7 @@ class Display:
         in pixels. px: text size."""
         return self._add(ClockWidget(size=size, fmt=fmt, px=px), radius)
 
+    @_card
     def text(
         self,
         text: str | Callable[[], str],
@@ -427,6 +459,7 @@ class Display:
         w.size = size
         return self._add(w, radius)
 
+    @_card
     def picture(
         self,
         source: Source | Drawable,
@@ -446,6 +479,7 @@ class Display:
             radius,
         )
 
+    @_card
     def canvas(
         self,
         paint: Callable[[Canvas, float], object],
@@ -463,6 +497,7 @@ class Display:
         sketch = Sketch(paint, scale=scale, every=every)
         return self._add(PictureWidget(sketch, size=size, card=card, visible=visible), radius)
 
+    @_card
     def button(
         self,
         label: str,
@@ -482,12 +517,14 @@ class Display:
         w = ButtonWidget(label, action, confirm=confirm, text=text, visible=visible, size=size)
         return self._add(w, radius)
 
+    @_card
     def issues(self, *, size: float | int = 1.0, radius: int | None = None) -> Widget:
         """The count of issues (see issue()). A tap opens the list."""
         w = issues_widget(self.issue_list)
         w.size = size
         return self._add(w, radius)
 
+    @_card
     def widget(self, w: Widget) -> Widget:
         """Any Widget of your own."""
         return self._add(w)

@@ -147,3 +147,9 @@ def test_display_picture_and_slide():
     assert isinstance(w, PictureWidget) and w.size == 60
     assert isinstance(s, Slide) and s.home_after == ui.app.theme.home_after
     assert ui.app.pages[-1] is s
+
+
+def test_picture_paths_expand_the_home_folder(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    Image.new("RGB", (2, 2)).save(tmp_path / "x.png")
+    assert Picture("~/x.png").size == (2, 2)

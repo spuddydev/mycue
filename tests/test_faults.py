@@ -156,3 +156,48 @@ def test_error_tone_and_detail_on_theme_and_card():
     img = frame(app)
     left = app.pages[0]._boxes[0][1][0]
     assert img.getpixel((left + 3, 24))[:3] == mc.render.mix(Theme().panel, Theme().warn, 0.18)
+
+
+def test_a_card_that_cannot_be_made_becomes_an_error_card():
+    ui = mc.Display(theme=Theme())
+    with ui.tab("a"):
+        ui.stat("CPU", 1)
+        w = ui.picture("/no/such/file.gif", size=80)
+        ui.canvas(lambda c, now: None, scale=0)
+        ui.text("after")  # the script carries on
+    tab = ui.app.pages[0]
+    kinds = [type(x).__name__ for x in tab.widgets]
+    assert kinds == ["StatWidget", "ErrorWidget", "ErrorWidget", "MessageWidget"]
+    assert isinstance(w, mc.ErrorWidget) and w.size == 80
+    assert "FileNotFoundError" in w.text
+    frame(ui.app)
+
+
+def test_a_card_outside_a_tab_still_raises():
+    import pytest
+
+    ui = mc.Display(theme=Theme())
+    with pytest.raises(RuntimeError):
+        ui.picture("/no/such/file.gif")
+
+
+def test_a_bad_tab_or_slide_becomes_an_error():
+    ui = mc.Display(theme=Theme())
+    with ui.tab("t", theme={"nope": 1}):
+        ui.text("still added")
+    s = ui.slide("/no/such/file.gif", "art")
+    tab = ui.app.pages[0]
+    assert type(tab.widgets[0]).__name__ == "ErrorWidget"
+    assert type(tab.widgets[1]).__name__ == "MessageWidget"
+    assert isinstance(s, mc.ErrorPage) and ui.app.pages[1] is s
+    frame(ui.app)
+
+
+def test_an_error_card_draws_its_own_message():
+    w = mc.ErrorWidget("FileNotFoundError: x")
+    app = App(theme=Theme())
+    app.add_tab(Tab("a", [w]))
+    frame(app)
+    from mycue.faults import faults
+
+    assert faults.broken((id(w), "draw")) is None  # drew cleanly, not as a fault

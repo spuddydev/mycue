@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import bisect
 import io
+import os
 from os import PathLike
 
 from PIL import Image, ImageSequence
@@ -56,7 +57,7 @@ class Picture(Drawable):
         elif isinstance(source, bytes):
             img = Image.open(io.BytesIO(source))
         else:
-            img = Image.open(source)
+            img = Image.open(os.path.expanduser(source))
         self.frames: list[Image.Image] = []
         durations: list[float] = []
         for f in ImageSequence.Iterator(img):

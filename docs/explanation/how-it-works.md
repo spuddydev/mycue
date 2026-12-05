@@ -53,6 +53,13 @@ result yet. Its cards show `--` while they wait, so the screen does not start ou
 `Theme.error_tone` and `Theme.error_detail` set how error cards look. A widget can override
 both with its own `error_tone` and `error_detail`.
 
+Mistakes in the script itself are handled the same way. A `ui.*` card that cannot be made
+(a missing picture file or a bad argument) becomes an error card in its place, and the rest
+of the script still runs. A tab with a bad argument keeps its cards and gains an error card. A
+slide that cannot load becomes an error page. A card made outside any tab still raises, since
+there is nowhere to show it. A bad Theme still stops the script, since nothing can draw
+without one.
+
 ## launchd
 
 mycue apps exit when the Nexus is unplugged, so on macOS launchd starts them when it is
