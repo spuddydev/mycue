@@ -39,6 +39,8 @@ class Widget:
 
     size: float | int = 1.0
     radius: int | None = None  # this card's corners, Theme.radius when None
+    error_tone: str | None = None  # this card's error colour, Theme.error_tone when None
+    error_detail: bool | None = None  # show the exception when broken, the Theme's when None
 
     def visible(self) -> bool:
         return True
@@ -239,3 +241,14 @@ class PictureWidget(Widget):
         box = (left, t.top, right, t.bottom)
         radius = t.radius if self.card else 0
         r.picture(r.image_of(d), self.picture, box, now, self.fit, self.smooth, radius)
+
+
+class ErrorWidget(Widget):
+    """An error card standing in for a card that could not be made, such as a picture whose
+    file is missing. It opens nothing."""
+
+    def __init__(self, text: str, size: float | int = 1.0) -> None:
+        self.text, self.size = text, size
+
+    def draw(self, d, left, right, now):
+        r.error_card(d, left, right, self.text, self.error_tone, self.error_detail)

@@ -216,6 +216,17 @@ def _draw_page(page: Page, img: Image.Image, d: ImageDraw.ImageDraw, now: float)
         r.error_card(d, r.content_left(), r.content_right(), text)
 
 
+class ErrorPage(Page):
+    """A page standing in for one that could not be made: its name and an error card."""
+
+    def __init__(self, name: str, text: str) -> None:
+        self.name, self.text = name, text
+
+    def draw(self, img, d, now):
+        r.title(d, self.name, "error", tone=r.theme().error_tone)
+        r.error_card(d, r.content_left(), r.content_right(), self.text)
+
+
 class ClockPage(Page):
     name = "clock"
 

@@ -13,6 +13,14 @@ All notable changes to this project are documented here. The format follows
   swipes and visibility checks that raise do nothing. `Theme.error_tone` and
   `Theme.error_detail` set the look.
 
+- A `ui.*` card that cannot be made becomes an error card (`ErrorWidget`) and the script
+  carries on. A bad `ui.tab` argument adds an error card to the tab, and a slide that cannot
+  load becomes an `ErrorPage`.
+
+### Fixed
+
+- Picture paths expand `~`.
+
 ### Changed
 
 - A `ui.stat` value function that raises shows an error card instead of `--`. It still shows

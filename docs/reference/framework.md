@@ -90,6 +90,7 @@ does (tappable only with a `tap`).
 | `ClockWidget(size=92, fmt=None, px=None)` | the time, in `fmt` or `Theme.clock_format` |
 | `ButtonWidget(label, action, confirm=True, text="run", visible=None, size=1.0, arm_for=3.0, show_for=5.0)` | runs `action()` on a thread when tapped (twice with `confirm`, within `arm_for` s). Shows idle, armed, running, then done or failed for `show_for` s. `state` and `error` say where it is |
 | `MessageWidget(text, tone=None)` | `text()` on a card, in `tone` or `Theme.text_tone` |
+| `ErrorWidget(text, size=1.0)` | an error card, standing in for a card that could not be made |
 | `PictureWidget(picture, size=1.0, card=True, fit=None, smooth=None, visible=None)` | a `Picture` on a card, or edge to edge with `card=False` |
 
 `Tile(label, value, frac=None, tone="text")`: `frac` (0 to 1) draws a meter. A `tone` of good,
