@@ -47,11 +47,22 @@ def test_cards_need_a_tab():
         mc.Display().stat("X", 1)
 
 
-def test_a_failing_value_shows_dashes():
+def test_a_failing_value_raises_for_the_tab_to_show():
     ui = mc.Display()
     with ui.tab("a"):
         w = ui.stat("X", lambda: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        read(w)
+
+
+def test_a_value_waiting_on_its_first_poll_shows_dashes():
+    ui = mc.Display()
+    src = ui.source("s", lambda: {"x": 1}, every=10)
+    with ui.tab("a"):
+        w = ui.stat("X", lambda: src()["x"])  # no source given: it is found by reading
     assert read(w) == r.Tile("X", "--")
+    src.poll_once()
+    assert read(w).value == "1"
 
 
 def test_tab_source_greys_cards_and_marks_header():

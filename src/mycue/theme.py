@@ -165,6 +165,8 @@ class Theme:
     button_text: str = "run"  # what an idle button says
     clock_format: str = "%H:%M"  # a clock card's strftime format
     text_tone: str = "dim"  # a text card's tone
+    error_tone: str = "bad"  # a broken card's colour
+    error_detail: bool = True  # a broken card shows the exception, not just "error"
 
     def __post_init__(self) -> None:
         for name in COLOURS:

@@ -69,6 +69,8 @@ tuples. Font paths expand `~`.
 | `button_text` | `'run'` | what an idle button says; per button, `text=` |
 | `clock_format` | `'%H:%M'` | a clock card's strftime format; per clock, `fmt=` |
 | `text_tone` | `'dim'` | a text card's tone; per card, `tone=` |
+| `error_tone` | `'bad'` | an error card's colour; per widget, `error_tone` |
+| `error_detail` | `True` | an error card shows the exception, not just ERROR; per widget, `error_detail` |
 
 Every default an item has lives here, and the item's own argument overrides it. Where None
 already means something (a `banner_timeout` or `home_after` of None means never), leaving

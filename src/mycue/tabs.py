@@ -28,6 +28,7 @@ from typing import Any
 
 from mycue import render as r
 from mycue.app import Banner, Page
+from mycue.faults import faults
 from mycue.media import Drawable
 from mycue.theme import Theme
 from mycue.widgets import Widget
@@ -97,21 +98,61 @@ class Tab(Page):
             self._draw(img, d, now)
 
     def _draw(self, img, d, now):
-        name, sub, tone = self.head(now)
+        try:
+            name, sub, tone = self.head(now)
+            faults.ok((id(self), "head"), f"tab {self.name!r} header")
+        except Exception as e:  # noqa: BLE001 - a broken header shows as one
+            faults.fail((id(self), "head"), f"tab {self.name!r} header", e)
+            name, sub, tone = self.name, "error", r.theme().error_tone
         r.title(d, name, sub, tone=tone)
-        msg = self._message() if self._message else None
+        try:
+            msg = self._message() if self._message else None
+            faults.ok((id(self), "message"), f"tab {self.name!r} message")
+        except Exception as e:  # noqa: BLE001
+            text = faults.fail((id(self), "message"), f"tab {self.name!r} message", e)
+            self._boxes = []
+            r.error_card(d, r.content_left(), r.content_right(), text)
+            return
         if msg:
             r.message(d, msg[0], msg[1])
             self._boxes = []
-        else:
-            shown = [w for w in self.widgets if w.visible()]
-            boxes = r.slots(r.content_left(), r.content_right(), [w.size for w in shown])
-            self._boxes = list(zip(shown, boxes, strict=True))
-            for w, (left, right) in self._boxes:
-                with r.using(self._card_theme(w)):
-                    w.draw(d, left, right, now)
-                    if w.tappable:
-                        r.tap_mark(d, right)
+            return
+        shown = [w for w in self.widgets if self._visible_widget(w)]
+        boxes = r.slots(r.content_left(), r.content_right(), [w.size for w in shown])
+        self._boxes = list(zip(shown, boxes, strict=True))
+        for w, (left, right) in self._boxes:
+            with r.using(self._card_theme(w)):
+                self._draw_widget(img, d, w, left, right, now)
+
+    def _visible_widget(self, w: Widget) -> bool:
+        """w.visible(), or True when it raises, so its error card shows."""
+        try:
+            shown = w.visible()
+            faults.ok((id(w), "visible"), f"{_what(w)} visible")
+            return shown
+        except Exception as e:  # noqa: BLE001
+            faults.fail((id(w), "visible"), f"{_what(w)} visible", e)
+            return True
+
+    def _draw_widget(self, img, d, w: Widget, left: int, right: int, now: float) -> None:
+        """Draw one card, or an error card in its place if it raises."""
+        key = (id(w), "draw")
+        before = img.crop((left, 0, right + 1, r.HEIGHT))  # to undo a half-drawn card
+        hidden = faults.broken((id(w), "visible"))
+        if hidden:
+            r.error_card(d, left, right, hidden, getattr(w, "error_tone", None),
+                         getattr(w, "error_detail", None))  # fmt: skip
+            return
+        try:
+            w.draw(d, left, right, now)
+            if w.tappable:
+                r.tap_mark(d, right)
+            faults.ok(key, _what(w))
+        except Exception as e:  # noqa: BLE001 - a broken card never takes the tab down
+            text = faults.fail(key, _what(w), e)
+            img.paste(before, (left, 0))
+            r.error_card(d, left, right, text, getattr(w, "error_tone", None),
+                         getattr(w, "error_detail", None))  # fmt: skip
 
     def _card_theme(self, w: Widget) -> Theme:
         """The theme a card draws in: the tab's, with the card's own radius if it has one."""
@@ -139,9 +180,17 @@ class Tab(Page):
         return min(self._boxes, key=lambda wb: miss(wb[1]))[0]
 
     def tap(self, x: int, now: float = 0.0) -> Page | None:
+        """The tapped card's popup, or None. A broken card, or one whose tap raises, opens
+        nothing."""
         with r.using(self.theme()):
             w = self.hit(x)
-            return w.tap(x, now) if w is not None and w.tappable else None
+            if w is None or faults.broken((id(w), "draw")) or faults.broken((id(w), "visible")):
+                return None
+            try:
+                return w.tap(x, now) if w.tappable else None
+            except Exception as e:  # noqa: BLE001
+                faults.fail((id(w), "tap"), f"{_what(w)} tap", e)
+                return None
 
 
 class Slide(Page):
@@ -177,3 +226,9 @@ class Slide(Page):
                 r.backdrop(img, now)
             r.picture(img, self.picture, (0, 0, r.WIDTH - 1, r.HEIGHT - 1), now, self.fit,
                       self.smooth)  # fmt: skip
+
+
+def _what(w: Widget) -> str:
+    """A widget, named for the log."""
+    label = getattr(w, "label", None)
+    return f"{type(w).__name__} {label!r}" if label else type(w).__name__

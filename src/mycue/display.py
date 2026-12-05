@@ -34,6 +34,7 @@ from typing import Any
 
 from PIL import Image
 
+from mycue import poll
 from mycue import render as r
 from mycue.app import App, Banner, Page
 from mycue.canvas import Canvas, Sketch
@@ -354,29 +355,39 @@ class Display:
     ) -> StatWidget:
         """A card with a label and a value.
 
-        value: the value or a function returning it; None shows "--". fmt: a format string
-        ("{:.0%}", "{:,.2f}") or a function. unit: put after the value, drawn smaller.
-        meter: True for a bar of the value between lo and hi, or a function returning a
-        fraction. tone: "good", "warn" or "bad" for a status dot ("dim" greys the value), or a
-        function returning one; with warn and/or bad given instead, the dot follows the value
-        (thresholds may run downward, bad below warn, for things like free space). source:
-        greys the card when stale (defaults to the tab's). size: a share of the row (float) or
-        a width in pixels (int). visible: a function; the card hides while false. tap: a page,
-        popup or function returning one, opened by a tap on the card. tap_when: a function; the
-        card is tappable, and shows its mark, only while it is true. clocked: the value, tone
-        and meter functions take the frame's time, now (seconds since the epoch), so the card
-        can count down between polls. radius: this card's corners (Theme.radius when None).
+        value is the value or a function returning it. None shows "--". A function that
+        raises shows an error card, or "--" while a source it reads has no result yet.
+
+        fmt is a format string ("{:.0%}", "{:,.2f}") or a function. unit goes after the value
+        in smaller type. meter=True draws a bar of the value between lo and hi. A function
+        for meter returns the fraction itself.
+
+        tone is "good", "warn" or "bad" for a status dot ("dim" greys the value), or a function
+        returning one. Give warn and bad instead and the dot follows the value. They may run
+        downward (bad below warn) for things like free space.
+
+        source greys the card when stale and defaults to the tab's. size is a share of the row
+        (float) or a width in pixels (int). visible is a function and the card hides while it
+        is false. tap is a page or popup (or a function returning one) opened by a tap.
+        tap_when is a function and the card is tappable only while it is true. With clocked
+        the value, tone and meter functions take the frame's time (seconds since the epoch)
+        so the card can count down between polls. radius sets this card's corners.
         """
         src = source if source is not None else self._tab_source
 
         def read(*now: float) -> r.Tile:
-            try:
-                v = _call(value, *now)
-                m = meter(*now) if callable(meter) else meter
-                return stat_tile(label, v, fmt, unit, m, lo, hi, _call(tone, *now), warn, bad)
-            except Exception as e:  # noqa: BLE001 - a bad card never takes the display down
-                log.debug("stat %s failed: %s", label, e)
-                return r.Tile(label, "--")
+            with poll.tracking() as used:
+                try:
+                    v = _call(value, *now)
+                    m = meter(*now) if callable(meter) else meter
+                    t = _call(tone, *now)
+                    return stat_tile(label, v, fmt, unit, m, lo, hi, t, warn, bad)
+                except Exception:
+                    # before a source's first result its data is missing, not broken
+                    waiting = {src} if src is not None else set()
+                    if any(p.at is None for p in used | waiting):
+                        return r.Tile(label, "--")
+                    raise  # the tab shows this card as an error
 
         return self._add(
             StatWidget(

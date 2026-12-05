@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- One broken part no longer takes the screen down. A card, tab or page that raises while
+  drawing shows an error card in its place and logs once. A broken card ignores taps. Taps,
+  swipes and visibility checks that raise do nothing. `Theme.error_tone` and
+  `Theme.error_detail` set the look.
+
+### Changed
+
+- A `ui.stat` value function that raises shows an error card instead of `--`. It still shows
+  `--` while a source it reads has no result yet.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added

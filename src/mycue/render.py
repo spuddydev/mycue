@@ -411,6 +411,30 @@ def slots(x0: int, x1: int, sizes: list[float | int]) -> list[tuple[int, int]]:
     return out
 
 
+def error_card(
+    d: ImageDraw.ImageDraw,
+    left: int,
+    right: int,
+    text: str,
+    tone: str | None = None,
+    detail: bool | None = None,
+) -> None:
+    """A card saying something broke, in place of the card that did. tone and detail fall
+    back to the theme's error_tone and error_detail."""
+    t = _active
+    colour = ink(tone or t.error_tone)
+    card(d, left, right, fill=mix(t.panel, colour, 0.18))
+    pad = 7
+    inner = right - left - 2 * pad
+    label, lsize = clip(d, "ERROR", t.label_size, inner, least=8, style=t.label_style)
+    d.text((left + pad, t.top + 4), label, font=label_font(lsize), fill=colour)
+    show = detail if detail is not None else t.error_detail
+    if show and text:
+        line, size = clip(d, text, t.row_size, inner, least=t.row_size, style=t.text_style)
+        d.text((left + pad, t.bottom - 8), line, font=font(size, style=t.text_style),
+               fill=t.text, anchor="ls")  # fmt: skip
+
+
 def tile(
     d: ImageDraw.ImageDraw,
     left: int,
