@@ -6,7 +6,7 @@ passes through to the tab underneath. A popup never opens another popup: a tap i
 that would open something does nothing.
 
 How it closes is set with exits, any of:
-  "double_tap"   two taps in quick succession, the first showing "tap again"; with
+  "double_tap"   two taps in quick succession, the first showing "tap again". With
                  confirm=False one tap (then taps never reach the popup's tabs)
   "idle"         `idle` seconds untouched
   "swipe_back"   swiping back (toward the left page) while on the first tab
@@ -140,7 +140,7 @@ class Popup(Page):
         )
 
     def still_relevant(self) -> bool:
-        """relevant when given; else true while every popup among the tabs still is."""
+        """relevant when given, else true while every popup among the tabs still is."""
         if self._relevant is not None:
             return self._relevant()
         return all(t.still_relevant() for t in self.tabs if isinstance(t, Popup))

@@ -38,11 +38,11 @@ class Page:
         """Called when this page opens as a pop-up."""
 
     def tap(self, x: int, now: float = 0.0) -> Page | object | None:
-        """Handle a tap; return a page to open on top, CLOSE to close this pop-up, or None."""
+        """Handle a tap. Return a page to open on top, CLOSE to close this pop-up, or None."""
         return None
 
     def swipe(self, kind: str, now: float = 0.0) -> bool:
-        """Handle a swipe inside the page; True when it was used (no page change)."""
+        """Handle a swipe inside the page. True when it was used (no page change)."""
         return False
 
     def expired(self, now: float) -> bool:
@@ -54,7 +54,7 @@ class Banner:
     """A full-screen alert that takes over until tapped away, keyed by what it is about.
 
     confirm: hide on a second tap, the first showing "tap again" (Theme.alert_confirm when
-    None). dismiss: a function; while it returns true the banner is hidden as if tapped.
+    None). dismiss: a function. While it returns true the banner is hidden as if tapped.
     switch: for a tab's alert, jump to that tab when it starts holding (Theme.alert_switch
     when None)."""
 
@@ -194,7 +194,7 @@ def _shown(page: Page) -> bool:
 
 
 def _expired(page: Page, now: float) -> bool:
-    """page.expired(now); a popup whose check raises closes."""
+    """page.expired(now). A popup whose check raises closes."""
     try:
         return page.expired(now)
     except Exception as e:  # noqa: BLE001
@@ -208,7 +208,7 @@ def _draw_page(page: Page, img: Image.Image, d: ImageDraw.ImageDraw, now: float)
     try:
         page.draw(img, d, now)
         faults.ok(key, f"{_name(page)} draw")
-    except Exception as e:  # noqa: BLE001 - a broken page shows as one; the others still work
+    except Exception as e:  # noqa: BLE001 - a broken page shows as one and the others still work
         text = faults.fail(key, f"{_name(page)} draw", e)
         t = r.theme()
         d.rectangle([0, 0, r.WIDTH, r.HEIGHT], fill=t.bg)
@@ -237,13 +237,13 @@ class App:
         theme: Theme | None = None,
         banner_timeout: float | None | object = DEFAULT,
     ) -> None:
-        """Tabs are added with add_tab and alerts with add_alert; the swipe order is the tabs
+        """Tabs are added with add_tab and alerts with add_alert. The swipe order is the tabs
         whose visible() is true, asked again before each frame and gesture. pages may instead
         be a fixed list or a function returning one.
 
         theme is what everything draws in (the default Theme() when None). banner_timeout is
-        how long a banner shows before hiding as if tapped; None keeps it up until tapped; left
-        out, the theme's alert_timeout.
+        how long a banner shows before hiding as if tapped. None keeps it up until tapped, and
+        left out it is the theme's alert_timeout.
         """
         self.theme = theme or Theme()
         self._banner_timeout = banner_timeout
@@ -294,7 +294,7 @@ class App:
 
     @property
     def banner_timeout(self) -> float | None:
-        """Seconds a banner shows before hiding as if tapped; None waits for the tap. The
+        """Seconds a banner shows before hiding as if tapped. None waits for the tap. The
         theme's alert_timeout unless App was given one."""
         if self._banner_timeout is DEFAULT:
             return self.theme.alert_timeout

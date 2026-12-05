@@ -25,7 +25,7 @@ class Faults:
         self._now: dict[tuple, str] = {}
 
     def fail(self, key: tuple, what: str, e: BaseException) -> str:
-        """Note a failure; log it if it is new. Returns the line to show."""
+        """Note a failure and log it if it is new. Returns the line to show."""
         text = describe(e)
         if self._now.get(key) != text:
             log.error("%s failed: %s", what, text, exc_info=e)

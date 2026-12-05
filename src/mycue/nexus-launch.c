@@ -23,7 +23,7 @@ int main(int argc, char *argv[]) {
                                  (void)event;
                                  dispatch_semaphore_signal(got);
                                });
-  // Launched by hand there is no event; carry on after a short wait.
+  // Launched by hand there is no event, so carry on after a short wait.
   dispatch_semaphore_wait(got, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC));
   execv(argv[1], &argv[1]);
   perror("execv");

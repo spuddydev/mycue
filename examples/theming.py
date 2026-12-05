@@ -1,4 +1,4 @@
-"""Change the look: colours, fonts, spacing. Writes a preview PNG; no device needed.
+"""Change the look: colours, fonts, spacing. Writes a preview PNG. No device needed.
 
 uv run python examples/theming.py
 """

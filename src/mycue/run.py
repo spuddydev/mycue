@@ -58,7 +58,7 @@ def run(nexus: Nexus, app: App, check_every: float = 5.0) -> None:
 
 def serve(app: App, brightness: int | None = None, calibration: Calibration | None = None) -> int:
     """Open the Nexus, run app on it until it goes away, and return an exit status:
-    0 when it ran, 2 when no Nexus is connected. calibration corrects touch x; None uses the
+    0 when it ran, 2 when no Nexus is connected. calibration corrects touch x. None uses the
     default."""
     try:
         nexus = Nexus.open(calibration)

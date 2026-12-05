@@ -12,7 +12,7 @@
 The function is called with a fresh, clear Canvas the size of its box, and the frame's time.
 Coordinates are the box's, from 0, 0 at its top left. scale paints at 1/scale the size and
 scales up with crisp pixels: scale=4 on the whole screen is 160 x 12 big pixels. every asks
-for a redraw that often, for animation; None redraws only when the screen does (about once a
+for a redraw that often for animation. None redraws only when the screen does (about once a
 second when idle). A function that raises draws nothing that frame, and logs the error
 once until it next succeeds.
 
@@ -59,7 +59,7 @@ class Canvas:
         self.draw.rectangle([0, 0, self.width, self.height], fill=ink(colour or (0, 0, 0, 0)))
 
     def pixel(self, x: int, y: int, colour: Ink) -> None:
-        """One pixel; off the canvas does nothing."""
+        """One pixel. Off the canvas it does nothing."""
         if 0 <= x < self.width and 0 <= y < self.height:
             self.img.putpixel((int(x), int(y)), ink(colour))
 
@@ -71,12 +71,12 @@ class Canvas:
         self.draw.line([(x0, y0), (x1, y1)], fill=ink(colour), width=width)
 
     def rect(self, x0: float, y0: float, x1: float, y1: float, colour: Ink, fill: bool = True):
-        """A rectangle with corners x0, y0 and x1, y1 included; fill=False for its outline."""
+        """A rectangle with corners x0, y0 and x1, y1 included. fill=False for its outline."""
         c = ink(colour)
         self.draw.rectangle([x0, y0, x1, y1], fill=c if fill else None, outline=c)
 
     def circle(self, x: float, y: float, radius: float, colour: Ink, fill: bool = True):
-        """A circle centred on x, y; fill=False for its outline."""
+        """A circle centred on x, y. fill=False for its outline."""
         c = ink(colour)
         box = [x - radius, y - radius, x + radius, y + radius]
         self.draw.ellipse(box, fill=c if fill else None, outline=c)
@@ -96,7 +96,7 @@ class Canvas:
         smooth: bool = False,
         now: float = 0.0,
     ) -> None:
-        """A picture (or a GIF's frame at now) fitted to w x h at x, y; its own size when
+        """A picture (or a GIF's frame at now) fitted to w x h at x, y. Its own size when
         w and h are None."""
         pic = source if isinstance(source, Picture) else Picture(source)
         if w is None and h is None:
@@ -108,7 +108,7 @@ class Canvas:
 
 
 class Sketch(Drawable):
-    """paint(canvas, now) as a picture. scale paints at 1/scale the size, scaled up crisply;
+    """paint(canvas, now) as a picture. scale paints at 1/scale the size, scaled up crisply.
     every asks for a redraw that often (None: only when the screen redraws anyway)."""
 
     def __init__(

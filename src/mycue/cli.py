@@ -55,7 +55,7 @@ def calibrate(
 ) -> list[tuple[int, int]]:
     """Ask for taps on each target line in turn and return (screen x, panel x) pairs.
 
-    Gestures report the panel's raw x meanwhile; the Nexus's calibration is put back after.
+    Gestures report the panel's raw x meanwhile. The Nexus's calibration is put back after.
     Stops early when timeout seconds pass, with whatever pairs it has.
     """
     saved = nexus.calibration

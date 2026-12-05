@@ -7,12 +7,12 @@ is a plain framework object, so you can always drop down a level.
 
 | Argument | Meaning |
 | --- | --- |
-| `theme` | the [Theme](theme.md); `Theme()` when None |
-| `brightness` | 0 to 100, set when `run()` opens the device; left alone when None |
-| `home_after` | seconds untouched before a `home=True` tab takes the screen back; None never; left out, `Theme.home_after` (30 s) |
-| `banner_timeout` | seconds an alert shows before hiding as if tapped; None waits for a tap; left out, `Theme.alert_timeout` (60 s) |
+| `theme` | the [Theme](theme.md), or `Theme()` when None |
+| `brightness` | 0 to 100, set when `run()` opens the device. Left alone when None |
+| `home_after` | seconds untouched before a `home=True` tab takes the screen back. None means never. Left out it is `Theme.home_after` (30 s) |
+| `banner_timeout` | seconds an alert shows before hiding as if tapped. None waits for a tap. Left out it is `Theme.alert_timeout` (60 s) |
 | `clock` | the time source, for tests |
-| `calibration` | a [Calibration](device.md#calibration) for touch x, from `mycue calibrate`; the default when None |
+| `calibration` | a [Calibration](device.md#calibration) for touch x, from `mycue calibrate`. The default when None |
 
 Attributes: `app` (the App), `theme` (settable), `sources`, `issue_list` (the Issues).
 
@@ -40,8 +40,8 @@ A context manager. Cards made inside the `with` block go into this tab. It yield
 | `home` | the screen returns here after `home_after` seconds untouched |
 | `home_after` | overrides the Display's `home_after` for this tab |
 | `tone` | the header title's tone name, or a function returning one |
-| `visible` | a function; while false the tab is out of the swipe order |
-| `message` | a function; when it returns text (or `(text, tone)`), that replaces the cards |
+| `visible` | a function. While it is false the tab is out of the swipe order |
+| `message` | a function. When it returns text (or `(text, tone)`) that replaces the cards |
 | `head` | `f(now) -> (name, sub, tone)`, which replaces name, sub, tone and the stale handling |
 | `theme` | a `Theme`, or a dict of Theme fields this tab changes (`bg`, `panel`, `background`, `card_opacity`, `margin`, `gap`, ...) |
 
@@ -51,7 +51,7 @@ Tabs swipe in the order they were made.
 
 A page that is one picture over the whole screen: a path, bytes, a Pillow image or a
 `Picture`. It swipes like a tab and opens nothing. `fit` and `smooth` fall back to the
-Theme's; the rest work as for `tab`. See [pictures](../how-to/pictures.md).
+Theme's. The rest work as for `tab`. See [pictures](../how-to/pictures.md).
 
 ## Cards
 
@@ -66,17 +66,17 @@ called outside a `with ui.tab(...)` block.
 | Argument | Meaning |
 | --- | --- |
 | `label` | small uppercase text at the top |
-| `value` | a value or a function returning one; None shows `--`, and a raise shows `--` |
-| `fmt` | a format string (`"{:.0%}"`) or a function `f(value) -> str`; floats default to `{:g}` |
+| `value` | a value or a function returning one. None and a raise both show `--` |
+| `fmt` | a format string (`"{:.0%}"`) or a function `f(value) -> str`. Floats default to `{:g}` |
 | `unit` | appended to the text. Units in `Theme.units` draw smaller |
 | `meter` | `True`: a bar for `(value - lo) / (hi - lo)`. A function: its return value is the fraction |
-| `tone` | `"good"`, `"warn"` or `"bad"` for a status dot, `"dim"` to grey the value; or a function returning one |
+| `tone` | `"good"`, `"warn"` or `"bad"` for a status dot or `"dim"` to grey the value, or a function returning one |
 | `warn`, `bad` | thresholds that set the dot from the value when `tone` is None. If `bad < warn`, lower is worse |
-| `source` | greys the card while stale, as does any source the card's functions read; defaults to the tab's source |
+| `source` | greys the card while stale, as does any source the card's functions read. Defaults to the tab's source |
 | `size` | a float share of the row, or an int width in pixels |
-| `visible` | a function; the card hides while false |
+| `visible` | a function. The card hides while it is false |
 | `tap` | a Page, Popup or function returning one |
-| `tap_when` | a function; the tap and its mark are live only while it is true, so nothing is tappable when there is nothing to open |
+| `tap_when` | a function. The tap and its mark are live only while it is true, so nothing is tappable when there is nothing to open |
 | `clocked` | the `value`, `tone` and `meter` functions take `now`, the frame's time in seconds since the epoch, so a card can count down between polls |
 
 ```python
@@ -109,7 +109,7 @@ The number of issues. A tap opens the list.
 
 A card that runs `action()` when tapped, on a thread of its own so the screen keeps drawing.
 With `confirm`, the first tap arms it ("tap again", amber dot) and a second tap within
-`Theme.confirm_for` (3 s) runs it, so brushing the strip runs nothing; `confirm=False` runs
+`Theme.confirm_for` (3 s) runs it, so brushing the strip runs nothing. `confirm=False` runs
 on one tap, and None takes `Theme.button_confirm` (on). The card says
 `text` while idle, "running" while the action runs (taps do nothing then), and "done" or
 "failed" for 5 s after. A raise is a failure, logged with its error and kept in `.error`.
@@ -124,13 +124,13 @@ ui.button("LIGHTS", toggle_lights, confirm=False, text="toggle")
 
 ### `picture(source, *, size=1.0, card=True, fit=None, smooth=None, visible=None) -> PictureWidget`
 
-A picture on a card; GIFs animate. `card=False` fills the box with no card. `fit` and
+A picture on a card. GIFs animate. `card=False` fills the box with no card. `fit` and
 `smooth` fall back to the Theme's `image_fit` and `image_smooth`.
 
 ### `canvas(paint, *, scale=1, every=None, size=1.0, card=True, visible=None) -> PictureWidget`
 
 A card you paint: `paint(canvas, now)` draws on a clear `Canvas` of the card's size. `scale`
-paints at 1/scale the size, scaled up crisply; `every` redraws it that often. See
+paints at 1/scale the size, scaled up crisply. `every` redraws it that often. See
 [pictures](../how-to/pictures.md#painting-your-own). For a whole page,
 `slide(Sketch(paint))`.
 
@@ -156,8 +156,8 @@ is the same alert: one tapped away shows again when its key changes. The key is 
 None. A `when` that raises counts as false.
 
 `confirm`: a tap hides the banner only as the second of two within `Theme.confirm_for`, the
-first saying "tap again to hide"; False hides on one tap; None takes `Theme.alert_confirm`
-(on). `dismiss`: a function; when it returns true the banner hides as if tapped, without
+first saying "tap again to hide". False hides on one tap, and None takes `Theme.alert_confirm`
+(on). `dismiss`: a function. When it returns true the banner hides as if tapped, without
 the alert having to stop holding.
 
 `tab=True`, inside a `with ui.tab(...)` block, makes the alert that tab's alone. Its banner

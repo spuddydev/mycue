@@ -1,4 +1,4 @@
-"""A stopwatch: the smallest clocked card. Start and stop on one tap; reset asks for two.
+"""A stopwatch: the smallest clocked card. Start and stop on one tap. Reset asks for two.
 
 uv run python examples/stopwatch.py
 """

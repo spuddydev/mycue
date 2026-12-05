@@ -65,8 +65,9 @@ class Tab(Page):
         return self
 
     def add_alert(self, alert: Callable[[], Banner | None]) -> Tab:
-        """An alert for this tab alone: its banner shows only while this tab is on screen, and
-        meanwhile the tab's page dot takes its colour. App-wide alerts win; earlier wins."""
+        """An alert for this tab alone. Its banner shows only while this tab is on screen, and
+        meanwhile the tab's page dot takes its colour. App-wide alerts
+        come first, then earlier ones."""
         self.alerts.append(alert)
         return self
 

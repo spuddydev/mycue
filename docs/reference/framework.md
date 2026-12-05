@@ -45,12 +45,13 @@ The base of everything shown full screen. Override any of these:
 
 A header card and a row of widgets. It lays out its visible widgets by `size`. A tap goes to
 the card under the finger (in a gap or past an edge, the nearest card) and does nothing on a
-card that isn't tappable or on the header; the tab opens nothing itself. `hit(x)` returns the widget a tap at x means. `head(now)`
-returns `(name, sub, tone)`. `message()` returns `(text, tone)` to replace the widgets, or
-None. `add(widget)` appends a widget. `add_alert(fn)` adds an alert for this tab alone (see
-`alert(tab=True)` in the [Display](display.md) reference). With `home_after`, the tab is home (see
-[Display](display.md)). `theme` is a `Theme`, or a dict of fields changed from the app's,
-that this tab draws and lays out in; `theme()` returns it.
+card that isn't tappable or on the header. The tab opens nothing itself. `hit(x)` returns the
+widget a tap at x means. `head(now)` returns `(name, sub, tone)`. `message()` returns
+`(text, tone)` to replace the widgets, or None. `add(widget)` appends a widget. `add_alert(fn)`
+adds an alert for this tab alone (see `alert(tab=True)` in the [Display](display.md)
+reference). With `home_after` the tab is home (see [Display](display.md)). `theme` is a
+`Theme`, or a dict of fields changed from the app's, that this tab draws and lays out in.
+`theme()` returns it.
 
 ## Slide
 
@@ -62,7 +63,7 @@ A page that is one `Picture` over the whole screen, with no header or cards.
 
 `Picture(source, fit=None, smooth=None)` (in `mycue.media`) loads a still or an animated GIF,
 APNG or WebP from a path, bytes or a Pillow image. `at(now)` gives the frame shown and the
-seconds to the next; `image(w, h, now, fit, smooth)` that frame fitted to a box, cached.
+seconds to the next. `image(w, h, now, fit, smooth)` gives that frame fitted to a box, cached.
 `render.picture(img, pic, box, now, fit=None, smooth=None, radius=0)` draws one, asking for
 the redraw its next frame needs with `render.wake(seconds)`.
 
@@ -85,9 +86,9 @@ does (tappable only with a `tap`).
 
 | Stock widget | Is |
 | --- | --- |
-| `StatWidget(read, source=None, visible=None, tap=None, size=1.0, clocked=False, track=True, tap_when=None)` | `read()` returns a `Tile`; with `clocked`, `read(now)`. Greys out while `source`, or any source whose `.value` `read` touches, is stale; `track=False` leaves out the second. With `tap_when`, the card is tappable and marked only while `tap_when()` is true |
+| `StatWidget(read, source=None, visible=None, tap=None, size=1.0, clocked=False, track=True, tap_when=None)` | `read()` returns a `Tile`, or `read(now)` with `clocked`. Greys out while `source`, or any source whose `.value` `read` touches, is stale. `track=False` leaves out the second. With `tap_when`, the card is tappable and marked only while `tap_when()` is true |
 | `ClockWidget(size=92, fmt=None, px=None)` | the time, in `fmt` or `Theme.clock_format` |
-| `ButtonWidget(label, action, confirm=True, text="run", visible=None, size=1.0, arm_for=3.0, show_for=5.0)` | runs `action()` on a thread when tapped (twice with `confirm`, within `arm_for` s); shows idle, armed, running, then done or failed for `show_for` s. `state` and `error` say where it is |
+| `ButtonWidget(label, action, confirm=True, text="run", visible=None, size=1.0, arm_for=3.0, show_for=5.0)` | runs `action()` on a thread when tapped (twice with `confirm`, within `arm_for` s). Shows idle, armed, running, then done or failed for `show_for` s. `state` and `error` say where it is |
 | `MessageWidget(text, tone=None)` | `text()` on a card, in `tone` or `Theme.text_tone` |
 | `PictureWidget(picture, size=1.0, card=True, fit=None, smooth=None, visible=None)` | a `Picture` on a card, or edge to edge with `card=False` |
 
@@ -125,8 +126,8 @@ read them. `issues_widget(issues)` is the counting card, and `IssuesLog(issues)`
 an alert function returns. `confirm` and `dismiss` are as for
 `alert` in the [Display](display.md) reference.
 
-`Alerts(fns)` holds alert functions and their banner's state (shown, tapped away, armed);
-the App keeps one.
+`Alerts(fns)` holds alert functions and their banner's state (shown, tapped away, armed).
+The App keeps one.
 
 ## Poller
 

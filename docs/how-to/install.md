@@ -13,7 +13,7 @@ Platforms:
 
 - **macOS 15 (Apple silicon)**: tested, including the launchd agent that runs your app when
   the Nexus is plugged in.
-- **Linux**: expected to work (plain HID; NexusTool runs there) with the udev rule below.
+- **Linux**: expected to work with the udev rule below: it is plain HID and NexusTool runs there.
   Untested.
 - **Windows**: untested. hidapi supports it, but Corsair's services may hold the device.
 
@@ -21,7 +21,7 @@ Other Corsair displays almost certainly speak a different protocol. If you try o
 open an issue.
 
 ```sh
-pip install mycue          # or: uv add mycue
+pip install mycue
 ```
 
 ## macOS
@@ -52,7 +52,7 @@ Ubuntu). Otherwise set a font in the [theme](theming.md).
 ## Windows
 
 Untested. hidapi supports Windows, so try `mycue info` with iCUE closed. Corsair's
-background services may still hold the device; stop them if opening fails.
+background services may still hold the device. Stop them if opening fails.
 
 ## Check it works
 
@@ -60,8 +60,8 @@ background services may still hold the device; stop them if opening fails.
 mycue info            # name, serial, firmware
 mycue test            # colour bars
 mycue touch 10        # prints tap / swipe_left / swipe_right / jitter as you touch
-mycue calibrate       # optional: tap the lines; prints a Calibration if yours differs
-mycue demo            # a demo app; Ctrl-C to stop
+mycue calibrate       # optional: tap the lines and it prints a Calibration if yours differs
+mycue demo            # a demo app (Ctrl-C to stop)
 ```
 
 ## Troubleshooting

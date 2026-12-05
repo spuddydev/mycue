@@ -34,7 +34,7 @@ with ui.tab("music", theme={"bg": "#1a1030", "panel": "#2a1848"}):
 ```
 
 Cards are opaque by default, so a background shows only in the gaps. `card_opacity` below 1
-lets it through the cards; `margin` and `gap` widen the gaps.
+lets it through the cards. `margin` and `gap` widen the gaps.
 
 ## How a picture fits
 
@@ -44,7 +44,7 @@ lets it through the cards; `margin` and `gap` widen the gaps.
 | fit | does |
 | --- | --- |
 | `cover` | fills the box, cropping what spills over |
-| `contain` | fits it all in; the rest stays clear |
+| `contain` | fits it all in and leaves the rest clear |
 | `stretch` | fills the box exactly, changing the shape |
 | `tile` | repeats it at its own size |
 | `none` | its own size, centred and cropped |
@@ -86,7 +86,7 @@ A colour is a tone name (`"accent"`, `"good"`, `"dim"`...), a hex string, a CSS 
 `(r, g, b)` or `(r, g, b, a)` tuple.
 
 `scale` paints at a fraction of the size and scales up with crisp pixels: `scale=4` over the
-whole screen is 160 x 12. `every` asks for a redraw that often; without it, the art redraws
+whole screen is 160 x 12. `every` asks for a redraw that often. Without it the art redraws
 only when the screen does, about once a second when idle. A paint function that raises draws
 nothing for that frame, and its error is logged once. [`examples/art.py`](../../examples/art.py)
 has all three kinds.
