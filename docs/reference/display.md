@@ -64,7 +64,7 @@ Every card below also takes `radius=`: its own corner rounding in pixels, instea
 Every card method returns its [Widget](framework.md#widget). It raises `RuntimeError` when
 called outside a `with ui.tab(...)` block.
 
-### `stat(label, value, *, fmt=None, unit="", meter=None, lo=0.0, hi=1.0, tone=None, warn=None, bad=None, source=None, size=1.0, visible=None, tap=None, clocked=False, tap_when=None) -> StatWidget`
+### `stat(label, value, *, fmt=None, unit="", meter=None, lo=0.0, hi=1.0, tone=None, warn=None, bad=None, source=None, size=1.0, visible=None, tap=None, clocked=False, tap_when=None, radius=None, error=None) -> StatWidget`
 
 | Argument | Meaning |
 | --- | --- |
@@ -80,6 +80,7 @@ called outside a `with ui.tab(...)` block.
 | `visible` | a function. The card hides while it is false |
 | `tap` | a Page, Popup or function returning one |
 | `tap_when` | a function. The tap and its mark are live only while it is true, so nothing is tappable when there is nothing to open |
+| `error` | `"dash"` shows `--` when the value function raises, `"card"` an error card. `Theme.stat_error` when None |
 | `clocked` | the `value`, `tone` and `meter` functions take `now`, the frame's time in seconds since the epoch, so a card can count down between polls |
 
 ```python

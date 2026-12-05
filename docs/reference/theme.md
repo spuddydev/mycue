@@ -70,6 +70,7 @@ tuples. Font paths expand `~`.
 | `clock_format` | `'%H:%M'` | a clock card's strftime format (per clock: `fmt=`) |
 | `text_tone` | `'dim'` | a text card's tone (per card: `tone=`) |
 | `error_tone` | `'bad'` | an error card's colour (per widget: `error_tone`) |
+| `stat_error` | `'dash'` | what a stat whose value raises shows: `dash` (`--`) or `card` (an error card). Per stat, `error=` |
 | `error_detail` | `True` | an error card shows the exception, not just ERROR (per widget: `error_detail`) |
 
 Every default an item has lives here, and the item's own argument overrides it. Where None

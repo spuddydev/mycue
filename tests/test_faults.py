@@ -201,3 +201,36 @@ def test_an_error_card_draws_its_own_message():
     from mycue.faults import faults
 
     assert faults.broken((id(w), "draw")) is None  # drew cleanly, not as a fault
+
+
+def stat_frame(theme, **kw):
+    ui = mc.Display(theme=theme)
+    with ui.tab("a"):
+        w = ui.stat("X", lambda: 1 / 0, **kw)
+    img = frame(ui.app)
+    left = ui.app.pages[0]._boxes[0][1][0]
+    return w, img.getpixel((left + 3, 24))[:3]
+
+
+def test_a_raising_stat_shows_dashes_by_default_and_logs_once(caplog):
+    with caplog.at_level(logging.ERROR, logger="mycue.faults"):
+        w, px = stat_frame(Theme())
+    assert px == Theme().panel  # a plain card, not the red one
+    assert w.tappable is False
+    assert len([rec for rec in caplog.records if "ZeroDivisionError" in rec.getMessage()]) == 1
+
+
+def test_a_raising_stat_can_show_the_error_card():
+    tint = mc.render.mix(Theme().panel, Theme().bad, 0.18)
+    assert stat_frame(Theme(stat_error="card"))[1] == tint
+    assert stat_frame(Theme(), error="card")[1] == tint
+    assert stat_frame(Theme(stat_error="card"), error="dash")[1] == Theme().panel
+
+
+def test_stat_error_is_checked():
+    import pytest
+
+    with pytest.raises(ValueError):
+        Theme(stat_error="red")
+    with pytest.raises(ValueError):
+        mc.StatWidget(lambda: None, error="red")

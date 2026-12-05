@@ -86,7 +86,7 @@ does (tappable only with a `tap`).
 
 | Stock widget | Is |
 | --- | --- |
-| `StatWidget(read, source=None, visible=None, tap=None, size=1.0, clocked=False, track=True, tap_when=None)` | `read()` returns a `Tile`, or `read(now)` with `clocked`. Greys out while `source`, or any source whose `.value` `read` touches, is stale. `track=False` leaves out the second. With `tap_when`, the card is tappable and marked only while `tap_when()` is true |
+| `StatWidget(read, source=None, visible=None, tap=None, size=1.0, clocked=False, track=True, tap_when=None, label="", error=None)` | `read()` returns a `Tile`, or `read(now)` with `clocked`. Greys out while `source`, or any source whose `.value` `read` touches, is stale. `track=False` leaves out the second. With `tap_when`, the card is tappable and marked only while `tap_when()` is true. When `read` raises it shows `label` and `--`, or an error card with `error="card"` |
 | `ClockWidget(size=92, fmt=None, px=None)` | the time, in `fmt` or `Theme.clock_format` |
 | `ButtonWidget(label, action, confirm=True, text="run", visible=None, size=1.0, arm_for=3.0, show_for=5.0)` | runs `action()` on a thread when tapped (twice with `confirm`, within `arm_for` s). Shows idle, armed, running, then done or failed for `show_for` s. `state` and `error` say where it is |
 | `MessageWidget(text, tone=None)` | `text()` on a card, in `tone` or `Theme.text_tone` |
