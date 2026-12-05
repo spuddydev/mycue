@@ -382,11 +382,13 @@ class Display:
         clocked: bool = False,
         tap_when: Callable[[], bool] | None = None,
         radius: int | None = None,
+        error: str | None = None,
     ) -> StatWidget:
         """A card with a label and a value.
 
         value is the value or a function returning it. None shows "--". A function that
-        raises shows an error card, or "--" while a source it reads has no result yet.
+        raises shows "--" too and logs the error once. error="card" (or Theme.stat_error)
+        shows an error card instead, except while a source it reads has no result yet.
 
         fmt is a format string ("{:.0%}", "{:,.2f}") or a function. unit goes after the value
         in smaller type. meter=True draws a bar of the value between lo and hi. A function
@@ -417,7 +419,7 @@ class Display:
                     waiting = {src} if src is not None else set()
                     if any(p.at is None for p in used | waiting):
                         return r.Tile(label, "--")
-                    raise  # the tab shows this card as an error
+                    raise  # the card shows -- or an error card, by its error setting
 
         return self._add(
             StatWidget(
@@ -428,6 +430,8 @@ class Display:
                 size=size,
                 clocked=clocked,
                 tap_when=tap_when,
+                label=label,
+                error=error,
             ),
             radius,
         )

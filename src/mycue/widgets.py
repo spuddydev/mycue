@@ -22,8 +22,10 @@ from PIL import ImageDraw
 from mycue import poll
 from mycue import render as r
 from mycue.app import Page
+from mycue.faults import faults
 from mycue.media import Drawable
 from mycue.poll import Poller
+from mycue.theme import STAT_ERRORS
 
 log = logging.getLogger(__name__)
 
@@ -68,7 +70,10 @@ class StatWidget(Widget):
     like the issues count, which is current even when its sources are not.
 
     tap_when, a function, makes a tap card tappable only while it is true: a card whose log
-    would be empty shows no tap mark and ignores taps."""
+    would be empty shows no tap mark and ignores taps.
+
+    When read raises the card shows "--" under label, and the error is logged once. With
+    error="card" (or Theme.stat_error="card") it shows an error card instead."""
 
     def __init__(
         self,
@@ -80,8 +85,13 @@ class StatWidget(Widget):
         clocked: bool = False,
         track: bool = True,
         tap_when: Callable[[], bool] | None = None,
+        label: str = "",
+        error: str | None = None,
     ) -> None:
         self.read, self.source, self.size, self.clocked = read, source, size, clocked
+        if error is not None and error not in STAT_ERRORS:
+            raise ValueError(f"error must be one of {STAT_ERRORS}")
+        self.label, self.error = label, error
         self.track = track
         self._visible, self._tap, self._tap_when = visible, tap, tap_when
 
@@ -90,7 +100,14 @@ class StatWidget(Widget):
 
     def draw(self, d, left, right, now):
         with poll.tracking() as used:
-            tile = self.read(now) if self.clocked else self.read()
+            try:
+                tile = self.read(now) if self.clocked else self.read()
+                faults.ok((id(self), "read"), f"stat {self.label!r}")
+            except Exception as e:
+                if (self.error or r.theme().stat_error) == "card":
+                    raise  # the tab draws an error card in its place
+                faults.fail((id(self), "read"), f"stat {self.label!r}", e)
+                tile = r.Tile(self.label, "--")
         if not self.track:
             used.clear()
         if self.source is not None:

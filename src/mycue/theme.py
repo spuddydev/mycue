@@ -49,6 +49,7 @@ class _Default:
 DEFAULT = _Default()
 
 POPUP_EXITS = ("double_tap", "idle", "swipe_back")  # how a popup may close
+STAT_ERRORS = ("dash", "card")
 TRANSITIONS = ("cut", "fade")  # how a popup opens, closes and changes tab
 TAP_MARKS = ("dot", "ring", "square", "diamond", "star", "finger", "none")
 COLOURS = ("bg", "panel", "text", "dim", "faint", "accent", "good", "warn", "bad")
@@ -167,6 +168,7 @@ class Theme:
     text_tone: str = "dim"  # a text card's tone
     error_tone: str = "bad"  # a broken card's colour
     error_detail: bool = True  # a broken card shows the exception, not just "error"
+    stat_error: str = "dash"  # a stat whose value raises shows "--" ("dash") or an error card
 
     def __post_init__(self) -> None:
         for name in COLOURS:
@@ -188,6 +190,8 @@ class Theme:
                 object.__setattr__(self, "background", Picture(self.background))
         if self.image_fit not in FITS:
             raise ValueError(f"image_fit must be one of {', '.join(FITS)}")
+        if self.stat_error not in STAT_ERRORS:
+            raise ValueError(f"stat_error must be one of {STAT_ERRORS}")
         if self.frame_rate <= 0:
             raise ValueError("frame_rate must be positive")
         if self.radius < 0 or self.margin < 0 or self.gap < 0:

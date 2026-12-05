@@ -48,8 +48,10 @@ tap mark and ignores taps, so nothing it would open can open. A tap, swipe or vi
 that raises does nothing. A popup whose expiry check raises closes. Each failure is logged once
 with its traceback (logger `mycue.faults`) and again only if it changes or after it recovers.
 
-A stat whose value function raises shows an error card too. The exception is a source with no
-result yet. Its cards show `--` while they wait, so the screen does not start out red.
+A stat whose value function raises shows `--`, as it does for a missing value, and logs the
+error once. `Theme.stat_error="card"` (or `error="card"` on one stat) shows an error card
+instead. Even then a stat waiting on its source's first result shows `--`, so the screen does
+not start out red.
 `Theme.error_tone` and `Theme.error_detail` set how error cards look. A widget can override
 both with its own `error_tone` and `error_detail`.
 

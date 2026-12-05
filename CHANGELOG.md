@@ -23,8 +23,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- A `ui.stat` value function that raises shows an error card instead of `--`. It still shows
-  `--` while a source it reads has no result yet.
+- A stat whose value function raises still shows `--` but now logs the error once.
+  `Theme.stat_error="card"` or `error="card"` on a stat shows an error card instead.
 
 ## [0.2.0] - 2026-12-04
 
